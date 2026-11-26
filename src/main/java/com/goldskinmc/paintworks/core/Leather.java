@@ -29,6 +29,36 @@ public final class Leather {
         return count.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).orElseThrow().getKey();
     }
 
+    /** The highest lightness a lining's main tone can ask for (a white one), where the ease reaches its ceiling. */
+    private static final double EASE_TOP = 1.10;
+
+    /**
+     * "Even 3" (owner, Nov 26): the drawn area's structure as the eye sees it (OKLab), on the dyed leather. The colour
+     * {@link #dye} gives the area's main tone is the anchor; every pixel's perceived lightness steps from it as the drawn
+     * pixel steps from the area's main (a group's lift over the main shrunk for dyes darker than the drawn one), its
+     * colour strength is the anchor's times the drawn pixel's ratio to the drawn main (never stronger than the anchor),
+     * its hue the anchor's. A group's main above {@code knee} is eased toward {@code ceiling} (the book's lining under
+     * its pages, lighter dyes still lighter); knee >= ceiling for none.
+     */
+    public static int[] dyeEven(int[] tones, int areaMain, int groupMain, int dyed, int reference, double knee, double ceiling) {
+        int anchor = dye(new int[] {areaMain}, areaMain, areaMain, dyed, reference, 1.0, 1.0)[0];
+        double[] o = OkLab.lch(anchor);
+        double[] v0 = OkLab.lch(areaMain);
+        double[] vg = OkLab.lch(groupMain);
+        double scale = v0[0] > 0 ? Math.min(1.0, o[0] / v0[0]) : 1.0;
+        double main = o[0] + (vg[0] - v0[0]) * scale;
+        if (knee < ceiling && main > knee) {
+            main = knee + (Math.min(main, EASE_TOP) - knee) * (ceiling - knee) / (EASE_TOP - knee);
+        }
+        int[] out = new int[tones.length];
+        for (int i = 0; i < tones.length; i++) {
+            double[] v = OkLab.lch(tones[i] & 0xFFFFFF);
+            double chroma = v0[1] > 0 ? o[1] * Math.min(v[1] / v0[1], 1.0) : o[1];
+            out[i] = OkLab.fit(main + (v[0] - vg[0]), chroma, o[2]);
+        }
+        return out;
+    }
+
     /**
      * One shade group's pixels dyed. {@code areaMain}: the area's main tone (its leather); {@code groupMain}: this group's
      * (the same for the area's own group); {@code dyed} and {@code reference}: worn leather in the dye and in the area's own

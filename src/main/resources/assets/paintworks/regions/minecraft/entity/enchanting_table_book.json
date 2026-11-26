@@ -15,8 +15,8 @@
   ],
   "groups": {
     "cover/lining": {
-      "max_lightness": 0.78,
-      "saturation": 0.8
+      "knee": 0.62,
+      "ceiling": 0.85
     }
   }
 }

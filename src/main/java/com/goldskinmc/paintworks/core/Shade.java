@@ -108,6 +108,49 @@ public final class Shade {
         return rgb(h, l, s);
     }
 
+    /**
+     * "W, even" (owner, Nov 26, "P3"): W's hue and saturation for each tone, its lightness set so that its perceived
+     * lightness (OKLab L) steps from the dye's wool exactly as the drawn tone steps from the area's main tone; every dye
+     * then shows the drawn area's contrast. The whole area moves down first if its lightest tone would pass white.
+     * {@code tones}: the area's pixels in one texture.
+     */
+    public static int[] dyeEven(int[] tones, int areaMain, Wool wool) {
+        double[] a = hls(areaMain);
+        double[] w = hls(wool.main());
+        double vMain = OkLab.lightness(areaMain);
+        double target = OkLab.lightness(wool.main());
+        double top = Double.NEGATIVE_INFINITY;
+        double[] offsets = new double[tones.length];
+        for (int i = 0; i < tones.length; i++) {
+            offsets[i] = OkLab.lightness(tones[i] & 0xFFFFFF) - vMain;
+            top = Math.max(top, offsets[i]);
+        }
+        double shift = tones.length == 0 ? 0 : Math.max(0, target + top - 1);
+        int[] out = new int[tones.length];
+        for (int i = 0; i < tones.length; i++) {
+            double d = hls(tones[i] & 0xFFFFFF)[1] - a[1];
+            double h = ((w[0] + Maths.clamp(wool.hueSlope() * d, -HUE_CAP, HUE_CAP)) % 1.0 + 1.0) % 1.0;
+            double s = Maths.clamp(w[2] * Maths.clamp(1 + wool.satSlope() * d, SAT_MIN, SAT_MAX), 0, 1);
+            out[i] = atLightness(h, s, target - shift + offsets[i]);
+        }
+        return out;
+    }
+
+    /** The colour of HLS hue h and saturation s whose perceived lightness (OKLab L) is {@code target}. */
+    static int atLightness(double h, double s, double target) {
+        double lo = 0;
+        double hi = 1;
+        for (int i = 0; i < 30; i++) {
+            double mid = (lo + hi) / 2;
+            if (OkLab.lightness(rgb(h, mid, s)) < target) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return rgb(h, (lo + hi) / 2, s);
+    }
+
     /** Hue, lightness, saturation in 0-1 (as Python's colorsys.rgb_to_hls). */
     static double[] hls(int rgb) {
         double r = ((rgb >> 16) & 0xFF) / 255.0;

@@ -268,8 +268,8 @@ public final class RegionSprites implements SpriteSource {
         if (root.has("groups")) {
             root.getAsJsonObject("groups").entrySet().forEach(e -> {
                 JsonObject o = e.getValue().getAsJsonObject();
-                groupLimits.put(e.getKey(), new double[] {o.has("max_lightness") ? o.get("max_lightness").getAsDouble() : 1.0,
-                        o.has("saturation") ? o.get("saturation").getAsDouble() : 1.0});
+                groupLimits.put(e.getKey(), new double[] {o.has("knee") ? o.get("knee").getAsDouble() : 1.0,
+                        o.has("ceiling") ? o.get("ceiling").getAsDouble() : 1.0});
             });
         }
         Map<String, String> materials = new HashMap<>();
@@ -448,7 +448,7 @@ public final class RegionSprites implements SpriteSource {
             Integer groupMain = built.mask.mains().get(name);
             int gm = groupMain != null ? groupMain : mainTone(java.util.Arrays.stream(idx).map(i -> px[i]).toArray());
             double[] limits = built.groupLimits.getOrDefault(name, new double[] {1.0, 1.0});
-            int[] dyedPart = Leather.dye(part, areaMain != null ? areaMain : gm, gm, dyed, reference, limits[0], limits[1]);
+            int[] dyedPart = Leather.dyeEven(part, areaMain != null ? areaMain : gm, gm, dyed, reference, limits[0], limits[1]);
             for (int k = 0; k < idx.length; k++) {
                 out[idx[k]] = rgbToAbgr(dyedPart[k], px[idx[k]]);
             }
@@ -456,14 +456,14 @@ public final class RegionSprites implements SpriteSource {
         return out;
     }
 
-    /** The format's dye recolour "W": each dye shaded as its own wool (core/Shade.dye), at the area's depth. */
+    /** The format's dye recolour: each dye in its own wool's colours, the area's contrast as the eye sees it (core/Shade.dyeEven). */
     static int[] shade(int[] px, Shade.Wool wool, @Nullable Integer blockMain) {
         int main = blockMain != null ? blockMain : mainTone(px);
         int[] rgb = java.util.Arrays.stream(px).map(RegionSprites::abgrToRgb).toArray();
-        double lift = Shade.headroom(rgb, main, wool);
+        int[] dyed = Shade.dyeEven(rgb, main, wool);
         int[] out = new int[px.length];
         for (int i = 0; i < px.length; i++) {
-            out[i] = rgbToAbgr(Shade.dye(rgb[i], main, wool, lift), px[i]);
+            out[i] = rgbToAbgr(dyed[i], px[i]);
         }
         return out;
     }
