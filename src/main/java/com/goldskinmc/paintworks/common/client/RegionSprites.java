@@ -3,6 +3,7 @@ package com.goldskinmc.paintworks.common.client;
 import com.goldskinmc.paintworks.common.Ids;
 import com.goldskinmc.paintworks.common.Log;
 import com.goldskinmc.paintworks.core.Lift;
+import com.goldskinmc.paintworks.core.Leather;
 import com.goldskinmc.paintworks.core.Paint;
 import com.goldskinmc.paintworks.core.Shade;
 import com.goldskinmc.paintworks.core.Spread;
@@ -90,6 +91,7 @@ public final class RegionSprites implements SpriteSource {
                 wools.put(dye, Shade.wool(wool));
             }
         }
+        int[] leatherFront = leatherFront(resources);
         Map<ResourceLocation, Mask> masks = new HashMap<>();
         int sprites = 0;
         for (Map.Entry<ResourceLocation, Resource> entry : MASKS.listMatchingResources(resources).entrySet()) {
@@ -125,8 +127,18 @@ public final class RegionSprites implements SpriteSource {
                         for (String dye : Paint.DYES) {
                             Shade.Wool wool = wools.get(dye);
                             if (wool != null) {
-                                sprites += addGrouped(output, texture, area, "dye_" + dye, built,
-                                        dye.equals(ownDye) ? (px, groups) -> px : (px, groups) -> shadeGroups(px, groups, built, wool), index);
+                                java.util.function.BinaryOperator<int[]> dyeing;
+                                if (dye.equals(ownDye)) {
+                                    dyeing = (px, groups) -> px;
+                                } else if (built.leather.contains(area) && leatherFront != null) {
+                                    // Leather (the book's cover): as worn leather changes from the area's own dye to this one
+                                    int dyed = Leather.main(leatherFront, dye);
+                                    int reference = Leather.main(leatherFront, ownDye != null ? ownDye : "brown");
+                                    dyeing = (px, groups) -> leatherGroups(px, groups, built, area, dyed, reference);
+                                } else {
+                                    dyeing = (px, groups) -> shadeGroups(px, groups, built, wool);
+                                }
+                                sprites += addGrouped(output, texture, area, "dye_" + dye, built, dyeing, index);
                             }
                         }
                     }
@@ -184,7 +196,33 @@ public final class RegionSprites implements SpriteSource {
      * index into {@code groupNames}: the sidecar's region names, where "cover/lining" is a group of area "cover" that a dye
      * shades from its own main tone (docs/regions-format.md, "Shade groups").
      */
-    private record Built(Mask mask, int[] pixels, int[] groups, List<String> groupNames) {
+    private record Built(Mask mask, int[] pixels, int[] groups, List<String> groupNames, java.util.Set<String> leather,
+            Map<String, double[]> groupLimits) {
+    }
+
+    /** Leather armour's chest front (grey, before the dye), where worn leather's colours are read (core.Leather). */
+    @Nullable
+    private static int[] leatherFront(ResourceManager resources) {
+        Optional<Resource> file = resources.getResource(Ids.vanilla("textures/models/armor/leather_layer_1.png"));
+        if (file.isEmpty()) {
+            return null;
+        }
+        try (InputStream in = file.get().open(); NativeImage image = NativeImage.read(in)) {
+            // x 20-27, y 20-31 of the 64x32 layout, scaled for a resource pack's size
+            int k = image.getWidth() / 64;
+            List<Integer> px = new ArrayList<>();
+            for (int y = 20 * k; y < 32 * k; y++) {
+                for (int x = 20 * k; x < 28 * k; x++) {
+                    int p = image.getPixelRGBA(x, y);
+                    if (((p >>> 24) & 0xFF) > 0) {
+                        px.add(abgrToRgb(p));
+                    }
+                }
+            }
+            return px.isEmpty() ? null : px.stream().mapToInt(Integer::intValue).toArray();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @Nullable
@@ -222,6 +260,18 @@ public final class RegionSprites implements SpriteSource {
         if (root.has("dyes")) {
             root.getAsJsonObject("dyes").entrySet().forEach(e -> dyes.put(e.getKey(), e.getValue().getAsString()));
         }
+        java.util.Set<String> leather = new java.util.HashSet<>();
+        if (root.has("leather")) {
+            root.getAsJsonArray("leather").forEach(e -> leather.add(e.getAsString()));
+        }
+        Map<String, double[]> groupLimits = new HashMap<>();
+        if (root.has("groups")) {
+            root.getAsJsonObject("groups").entrySet().forEach(e -> {
+                JsonObject o = e.getValue().getAsJsonObject();
+                groupLimits.put(e.getKey(), new double[] {o.has("max_lightness") ? o.get("max_lightness").getAsDouble() : 1.0,
+                        o.has("saturation") ? o.get("saturation").getAsDouble() : 1.0});
+            });
+        }
         Map<String, String> materials = new HashMap<>();
         if (root.has("materials")) {
             root.getAsJsonObject("materials").entrySet().forEach(e -> materials.put(e.getKey(), e.getValue().getAsString()));
@@ -247,7 +297,7 @@ public final class RegionSprites implements SpriteSource {
             }
             int[] keys = names.stream().mapToInt(Paint::areaKey).toArray();
             return new Built(new Mask(texture, w, h, area, List.copyOf(names), keys, Map.copyOf(materials), Map.copyOf(mains), Map.copyOf(dyes), Map.copyOf(fills)), pixels,
-                    groups, List.copyOf(groupNames));
+                    groups, List.copyOf(groupNames), java.util.Set.copyOf(leather), Map.copyOf(groupLimits));
         }
     }
 
@@ -382,6 +432,25 @@ public final class RegionSprites implements SpriteSource {
                 if (groups[i] == g) {
                     out[i] = shaded[k++];
                 }
+            }
+        }
+        return out;
+    }
+
+    /** Leather dyeing (core.Leather) for each shade group of an area apart, with the group's limits from the sidecar. */
+    static int[] leatherGroups(int[] px, int[] groups, Built built, String area, int dyed, int reference) {
+        Integer areaMain = built.mask.mains().get(area);
+        int[] out = new int[px.length];
+        for (int g : java.util.Arrays.stream(groups).distinct().toArray()) {
+            String name = built.groupNames.get(g);
+            int[] idx = java.util.stream.IntStream.range(0, px.length).filter(i -> groups[i] == g).toArray();
+            int[] part = java.util.Arrays.stream(idx).map(i -> abgrToRgb(px[i])).toArray();
+            Integer groupMain = built.mask.mains().get(name);
+            int gm = groupMain != null ? groupMain : mainTone(java.util.Arrays.stream(idx).map(i -> px[i]).toArray());
+            double[] limits = built.groupLimits.getOrDefault(name, new double[] {1.0, 1.0});
+            int[] dyedPart = Leather.dye(part, areaMain != null ? areaMain : gm, gm, dyed, reference, limits[0], limits[1]);
+            for (int k = 0; k < idx.length; k++) {
+                out[idx[k]] = rgbToAbgr(dyedPart[k], px[idx[k]]);
             }
         }
         return out;

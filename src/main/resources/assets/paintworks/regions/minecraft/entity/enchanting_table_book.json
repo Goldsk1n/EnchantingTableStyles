@@ -9,5 +9,14 @@
   },
   "dyes": {
     "cover": "brown"
+  },
+  "leather": [
+    "cover"
+  ],
+  "groups": {
+    "cover/lining": {
+      "max_lightness": 0.78,
+      "saturation": 0.8
+    }
   }
 }
