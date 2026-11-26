@@ -33,4 +33,18 @@ class MaterialPartsTest {
         assertSame(gold, MaterialParts.swapped(gold, CORNERS, "gold"));
         assertNull(MaterialParts.swapped(null, CORNERS, "diamond"));
     }
+
+    @Test
+    void stonesSwapTheBase() {
+        MaterialParts.Part base = MaterialParts.stonePartOf("enchanting_table");
+        assertEquals("deepslate", MaterialParts.stoneOf("deepslate"));
+        assertEquals("obsidian", MaterialParts.stoneOf("obsidian"));
+        assertNull(MaterialParts.stoneOf("dirt"));
+        int[] dressed = MaterialParts.swapped(Dyeable.dyed(null, Dyeable.of("enchanting_table"), "blue"), CORNERS, "gold");
+        int[] tuff = MaterialParts.swapped(dressed, base, "tuff");
+        assertEquals(Variants.enchantingTable("tuff")[Paint.FACES + 1], Paint.area(tuff, Paint.areaKey(Variants.BASE_AREA)));
+        assertEquals(Paint.dye("blue"), Paint.area(tuff, Paint.areaKey("cloth")));
+        assertEquals(Paint.material("gold"), Paint.area(tuff, Paint.areaKey("corners")));
+        assertEquals(Paint.NONE, Paint.area(MaterialParts.swapped(tuff, base, "obsidian"), Paint.areaKey(Variants.BASE_AREA)));
+    }
 }

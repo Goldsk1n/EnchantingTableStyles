@@ -101,6 +101,27 @@ public final class DyeParts {
         return InteractionResult.CONSUME;
     }
 
+    /** The tooltip hint on a block item whose block has parts (the enchanting table), or null. */
+    @Nullable
+    public static net.minecraft.network.chat.Component hint(ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem item)) {
+            return null;
+        }
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(item.getBlock());
+        if (!id.getNamespace().equals("minecraft") || (Dyeable.of(id.getPath()) == null && MaterialParts.of(id.getPath()) == null
+                && MaterialParts.stonePartOf(id.getPath()) == null)) {
+            return null;
+        }
+        return net.minecraft.network.chat.Component.translatable("paintworks.hint.parts").withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
+    }
+
+    /** The masonry a crafting item stands for (a deepslate block is deepslate; obsidian too), or null. */
+    @Nullable
+    public static String stoneOf(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id.getNamespace().equals("minecraft") ? MaterialParts.stoneOf(id.getPath()) : null;
+    }
+
     /** The material a crafting item stands for (core.MaterialParts: a gold ingot is gold), or null. */
     @Nullable
     public static String materialOf(ItemStack stack) {
@@ -111,7 +132,7 @@ public final class DyeParts {
     /**
      * Crafting: one block item with a part and one item that changes it give that item changed, its other paint kept (a
      * deepslate table stays deepslate): a dye on its dyeable part (the cloth), a material's item on its material part (the
-     * corners). Null when the grid holds anything else or nothing would change.
+     * corners), a stone block on its base. Null when the grid holds anything else or nothing would change.
      */
     @Nullable
     public static ItemStack craft(List<ItemStack> grid) {
@@ -121,7 +142,7 @@ public final class DyeParts {
             if (stack.isEmpty()) {
                 continue;
             }
-            boolean isChanger = dyeOf(stack) != null || materialOf(stack) != null;
+            boolean isChanger = dyeOf(stack) != null || materialOf(stack) != null || stoneOf(stack) != null;
             if (isChanger) {
                 if (changer != null) {
                     return null;
@@ -146,12 +167,19 @@ public final class DyeParts {
                 return null;
             }
             next = Dyeable.dyed(now, part, dye);
-        } else {
+        } else if (materialOf(changer) != null) {
             MaterialParts.Part part = materialPartOf(item.getBlock());
             if (part == null) {
                 return null;
             }
             next = MaterialParts.swapped(now, part, materialOf(changer));
+        } else {
+            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(item.getBlock());
+            MaterialParts.Part part = blockId.getNamespace().equals("minecraft") ? MaterialParts.stonePartOf(blockId.getPath()) : null;
+            if (part == null) {
+                return null;
+            }
+            next = MaterialParts.swapped(now, part, stoneOf(changer));
         }
         if (next == now) {
             return null;

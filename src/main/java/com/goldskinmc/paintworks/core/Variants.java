@@ -3,10 +3,10 @@ package com.goldskinmc.paintworks.core;
 import java.util.List;
 
 /**
- * Crafted looks (owner, Nov 26: "variant items, vanilla block"): a vanilla block's item carrying paint, made by a recipe and
- * listed in the creative tab, so players find and craft them as they do variant blocks. What is placed stays the vanilla
- * block. The enchanting table in every masonry block but obsidian (its own look), its base filled with that stone's texture.
- * Pure Java: the recipes in data/paintworks/recipe are generated from this list and checked against it (VariantsTest).
+ * Crafted looks (owner, Nov 26: "variant items, vanilla block"): a vanilla block's item carrying paint, named after its
+ * stone and listed in the creative tab. What is placed stays the vanilla block. The enchanting table in every masonry block
+ * but obsidian (its own look), its base filled with that stone's texture; in survival a table crafted with one stone block
+ * (owner, Nov 27; common.DyeParts.craft, the "part" recipe), which keeps its cloth, corners and book. Pure Java.
  */
 public final class Variants {
     /** The area a stone variant fills. */

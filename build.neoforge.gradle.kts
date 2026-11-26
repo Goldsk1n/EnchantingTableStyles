@@ -66,8 +66,6 @@ dependencies {
 
 tasks.test {
 	useJUnitPlatform()
-	// -PwriteRecipes=true writes the crafted looks' recipes from core.Variants (VariantsTest checks them otherwise)
-	systemProperty("paintworks.writeRecipes", providers.gradleProperty("writeRecipes").getOrElse("false"))
 }
 
 tasks.processResources {

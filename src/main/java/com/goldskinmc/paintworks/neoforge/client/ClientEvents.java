@@ -66,6 +66,13 @@ public final class ClientEvents implements ClientPlatform {
             }
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> ClientPaint.clear());
+        // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, e -> {
+            Component hint = com.goldskinmc.paintworks.common.DyeParts.hint(e.getItemStack());
+            if (hint != null) {
+                e.getToolTip().add(hint);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, e -> e.getDispatcher().register(Commands.literal("paintworks_client")
                 .then(Commands.literal("approach").then(Commands.argument("which", StringArgumentType.word()).executes(c -> {
                     setApproach(RenderSettings.Approach.valueOf(StringArgumentType.getString(c, "which").toUpperCase()));
