@@ -1,0 +1,148 @@
+package com.goldskinmc.paintworks.common;
+
+import com.goldskinmc.paintworks.core.Dyeable;
+import com.goldskinmc.paintworks.core.Paint;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Dyes in survival (owner, Nov 26; core.Dyeable): a block's dyeable part takes a dye right-clicked on it, using the dye up
+ * outside creative, and its item takes one in crafting. The loaders call {@link #onBlock} and {@link #onAir} from their
+ * right-click events, on both sides (the client only to say it was handled), and wrap {@link #craft} in a crafting recipe.
+ */
+public final class DyeParts {
+    private DyeParts() {
+    }
+
+    /** The dye an item is ("light_blue"), or null. */
+    @Nullable
+    public static String dyeOf(ItemStack stack) {
+        return stack.getItem() instanceof DyeItem dye ? dye.getDyeColor().getName() : null;
+    }
+
+    @Nullable
+    static Dyeable.Part partOf(Block block) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        return id.getNamespace().equals("minecraft") ? Dyeable.of(id.getPath()) : null;
+    }
+
+    /**
+     * A right-click on a block with a dye: the enchanting table's book when the look ray meets it first, else the block's
+     * part. The result to end the click with, or null to let the game go on (no dye, nothing to dye, already that colour).
+     */
+    @Nullable
+    public static InteractionResult onBlock(Player player, InteractionHand hand, BlockPos clicked, Vec3 hit, ItemStack stack) {
+        String dye = dyeOf(stack);
+        if (dye == null) {
+            return null;
+        }
+        Level level = player.level();
+        Vec3 eye = player.getEyePosition();
+        BlockPos book = BookHit.find(level, eye, player.getLookAngle(), eye.distanceTo(hit) + 0.01);
+        if (book != null) {
+            return dye(player, hand, book, Dyeable.BOOK_COVER, dye, stack);
+        }
+        Dyeable.Part part = partOf(level.getBlockState(clicked).getBlock());
+        return part == null ? null : dye(player, hand, clicked, part, dye, stack);
+    }
+
+    /** A right-click in the air with a dye, at an enchanting table's book (it floats outside the table's shape). */
+    @Nullable
+    public static InteractionResult onAir(Player player, InteractionHand hand, ItemStack stack, double reach) {
+        String dye = dyeOf(stack);
+        if (dye == null) {
+            return null;
+        }
+        BlockPos book = BookHit.find(player.level(), player.getEyePosition(), player.getLookAngle(), reach);
+        return book == null ? null : dye(player, hand, book, Dyeable.BOOK_COVER, dye, stack);
+    }
+
+    @Nullable
+    private static InteractionResult dye(Player player, InteractionHand hand, BlockPos pos, Dyeable.Part part, String dye, ItemStack stack) {
+        if (!player.mayBuild()) {
+            return null;
+        }
+        if (!(player.level() instanceof ServerLevel level)) {
+            // The client cannot tell whether the colour changes; the server opens the menu when it does not
+            return InteractionResult.SUCCESS;
+        }
+        if (!level.mayInteract(player, pos)) {
+            return null;
+        }
+        int[] now = PaintServer.get(level, pos);
+        int[] next = Dyeable.dyed(now, part, dye);
+        if (next == now) {
+            return null;
+        }
+        PaintServer.set(level, pos, Paint.bare(next) ? null : next);
+        level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
+        player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    /**
+     * Crafting: one block item with a dyeable part and one dye give that item with its part dyed, its other paint kept
+     * (a deepslate table stays deepslate); null when the grid holds anything else or the colour would not change.
+     */
+    @Nullable
+    public static ItemStack craft(List<ItemStack> grid) {
+        ItemStack block = null;
+        String dye = null;
+        for (ItemStack stack : grid) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            String d = dyeOf(stack);
+            if (d != null) {
+                if (dye != null) {
+                    return null;
+                }
+                dye = d;
+            } else if (block == null) {
+                block = stack;
+            } else {
+                return null;
+            }
+        }
+        if (block == null || dye == null || !(block.getItem() instanceof BlockItem item)) {
+            return null;
+        }
+        Dyeable.Part part = partOf(item.getBlock());
+        if (part == null) {
+            return null;
+        }
+        ItemPaint paint = ItemPaint.get(block);
+        int[] now = paint == null ? null : paint.array();
+        int[] next = Dyeable.dyed(now, part, dye);
+        if (next == now) {
+            return null;
+        }
+        ItemStack out = block.copy();
+        out.setCount(1);
+        if (Paint.bare(next)) {
+            ItemPaint.remove(out);
+        } else {
+            ItemPaint.set(out, ItemPaint.of(next));
+        }
+        return out;
+    }
+}

@@ -28,8 +28,8 @@ public final class ClientBrush {
 
     public static void click(UseOnContext context) {
         boolean sneaking = context.getPlayer() != null && context.getPlayer().isShiftKeyDown();
-        if (!sneaking && context.getPlayer() != null) {
-            // The enchanting table's book floats outside the block's shape: a ray that meets it before the clicked face paints its cover
+        if (!sneaking && context.getPlayer() != null && Paint.isDye(com.goldskinmc.paintworks.common.BrushItem.paintOf(context.getItemInHand()))) {
+            // The enchanting table's book floats outside the block's shape: a ray that meets it before the clicked face dyes its cover
             Vec3 eye = context.getPlayer().getEyePosition();
             BlockPos book = com.goldskinmc.paintworks.common.BookHit.find(context.getLevel(), eye, context.getPlayer().getLookAngle(),
                     eye.distanceTo(context.getClickLocation()) + 0.01);

@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Creative Brush: right-click paints the area of the texture under the click when the block has areas (the enchanting
- * table's cloth, its corners), else the face; sneak-right-click paints the whole block; used in the air it paints the item
+ * table's cloth, its corners) and the Brush holds a dye or material (areas take no free colours), else the face; sneak-right-click paints the whole block; used in the air it paints the item
  * in the other hand. The client works out the area (it knows the textures) and sends the click; the server applies it with
  * the Brush's own paint. Colour and finish: {@code /paintworks colour #rrggbb}, {@code /paintworks finish stain|light|paint},
  * a material swap: {@code /paintworks material gold}.
@@ -58,7 +58,8 @@ public final class BrushItem extends Item {
         int paint = paintOf(stack);
         int[] current = PaintServer.get(level, pos);
         int[] next;
-        if (click.area() != 0) {
+        if (click.area() != 0 && Paint.finish(paint) == Paint.Finish.MATERIAL) {
+            // Areas take dyes, materials and masonry; a free colour paints the face as on a block without areas
             next = Paint.withArea(current, click.area(), paint);
         } else if (Paint.finish(paint) == Paint.Finish.MATERIAL) {
             // A material belongs to an area: on a face without areas it does nothing
@@ -90,7 +91,7 @@ public final class BrushItem extends Item {
             /*double reach = player.getBlockReach();
             *///?}
             BlockPos book = BookHit.find(level, player.getEyePosition(), player.getLookAngle(), reach);
-            if (book != null) {
+            if (book != null && Paint.isDye(paintOf(brush))) {
                 if (level instanceof ServerLevel server) {
                     PaintServer.set(server, book, Paint.withArea(PaintServer.get(server, book), Paint.areaKey("cover"), paintOf(brush)));
                 }

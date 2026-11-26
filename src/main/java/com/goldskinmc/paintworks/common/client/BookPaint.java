@@ -36,17 +36,15 @@ public final class BookPaint {
             if (!Paint.present(areaPaint)) {
                 continue;
             }
-            TextureAtlasSprite sprite = Areas.sprite(RegionSprites.spriteId(mask.texture(), mask.names().get(a), Areas.variant(areaPaint)));
+            String variant = Areas.variant(areaPaint);
+            TextureAtlasSprite sprite = variant == null ? null : Areas.sprite(RegionSprites.spriteId(mask.texture(), mask.names().get(a), variant));
             if (sprite == null) {
                 continue;
             }
             //? if >=1.21 {
-            int colour = Paint.finish(areaPaint) == Paint.Finish.MATERIAL ? -1 : 0xFF000000 | Paint.rgb(areaPaint);
-            model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, colour);
+            model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, -1);
             //?} else {
-            /*int rgb = Paint.finish(areaPaint) == Paint.Finish.MATERIAL ? 0xFFFFFF : Paint.rgb(areaPaint);
-            model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay,
-                    ((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+            /*model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, 1f, 1f, 1f, 1f);
             *///?}
         }
     }

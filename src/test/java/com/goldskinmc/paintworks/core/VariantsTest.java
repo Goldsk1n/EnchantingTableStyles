@@ -76,8 +76,11 @@ class VariantsTest {
         assertEquals("deepslate", Variants.namedStone(Variants.enchantingTable("deepslate")));
         assertNull(Variants.namedStone(null));
         assertNull(Variants.namedStone(Paint.withArea(null, Paint.areaKey("cloth"), Paint.dye("red"))));
-        int[] twoAreas = Paint.withArea(Variants.enchantingTable("tuff"), Paint.areaKey("cloth"), Paint.dye("red"));
-        assertNull(Variants.namedStone(twoAreas));
+        // Dyed cloth keeps the stone's name; a swapped material does not
+        int[] dyedCloth = Paint.withArea(Variants.enchantingTable("tuff"), Paint.areaKey("cloth"), Paint.dye("blue"));
+        assertEquals("tuff", Variants.namedStone(dyedCloth));
+        int[] goldCorners = Paint.withArea(Variants.enchantingTable("tuff"), Paint.areaKey("corners"), Paint.material("gold"));
+        assertNull(Variants.namedStone(goldCorners));
         assertTrue(!Variants.enchantingTableStones().contains("obsidian"));
     }
 }

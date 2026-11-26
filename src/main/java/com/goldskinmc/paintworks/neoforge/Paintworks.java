@@ -38,6 +38,12 @@ public final class Paintworks implements Platform {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Ids.MOD_ID);
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Ids.MOD_ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Ids.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, Ids.MOD_ID);
+
+    /** A block item crafted with a dye: its dyeable part dyed (common.DyeParts.craft); data/paintworks/recipe/dye_part.json. */
+    public static final Supplier<net.minecraft.world.item.crafting.RecipeSerializer<DyePartRecipe>> DYE_PART = RECIPE_SERIALIZERS.register("dye_part",
+            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(DyePartRecipe::new));
 
     static {
         // Paint carried by an item: a painted block's six faces, or one colour on a plain item
@@ -62,6 +68,7 @@ public final class Paintworks implements Platform {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
+        RECIPE_SERIALIZERS.register(modBus);
         modBus.addListener(Paintworks::registerPayloads);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, event -> {
             if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {

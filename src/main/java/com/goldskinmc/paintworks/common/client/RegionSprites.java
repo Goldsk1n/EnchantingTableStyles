@@ -117,11 +117,9 @@ public final class RegionSprites implements SpriteSource {
                                 texture, area, String.format("%06X", expected));
                         continue;
                     }
-                    sprites += add(output, texture, area, "stain", built, px -> px, index);
-                    // Any RGB from the Brush: the area's depth kept as brightness ratios to its main tone, tinted
+                    // Areas take the 16 dyes, materials or masonry only: no free colours (owner, Nov 26)
                     // The area's main tone across the whole block (the mask's "main"), or this texture's most common colour
                     Integer blockMain = built.mask.mains().get(area);
-                    sprites += add(output, texture, area, "light", built, px -> depth(px, blockMain), index);
                     if (!built.mask.materials().containsKey(area) && !built.mask.fills().containsKey(area)) {
                         // A colourable area: the 16 dyes, each shaded as its own wool is, at the area's own depth;
                         // the dye the area already is (the mask's "dyes") gives it as drawn
@@ -368,17 +366,6 @@ public final class RegionSprites implements SpriteSource {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    /** The RGB fallback's base: each pixel grey at its brightness over the main tone's (the main tone white), so a tint keeps the depth. */
-    static int[] depth(int[] px, @Nullable Integer blockMain) {
-        double main = luma(rgbToAbgr(blockMain != null ? blockMain : mainTone(px), 0));
-        int[] out = new int[px.length];
-        for (int i = 0; i < px.length; i++) {
-            int v = (int) Math.round(com.goldskinmc.paintworks.core.Maths.clamp(main <= 0 ? 255 : 255 * luma(px[i]) / main, 0, 255));
-            out[i] = (px[i] & 0xFF000000) | (v << 16) | (v << 8) | v;
-        }
-        return out;
     }
 
     /** Masonry blocks whose side, top and bottom textures are not all named after the block (the format file's table). */

@@ -26,11 +26,12 @@ public final class Variants {
     }
 
     /**
-     * The masonry a crafted look is named after: a paint with bare faces and exactly one area, filled with masonry; else
-     * null (hand-painted blocks keep their own name).
+     * The masonry a crafted look is named after: a paint with bare faces, exactly one area filled with masonry, and any
+     * other areas dyed (a deepslate table with blue cloth is still a Deepslate Enchanting Table); else null (hand-painted
+     * blocks keep their own name).
      */
     public static String namedStone(int[] paint) {
-        if (paint == null || paint.length != Paint.FACES + 2) {
+        if (paint == null || paint.length < Paint.FACES + 2) {
             return null;
         }
         for (int i = 0; i < Paint.FACES; i++) {
@@ -38,7 +39,15 @@ public final class Variants {
                 return null;
             }
         }
-        int area = paint[Paint.FACES + 1];
-        return Paint.isMasonry(area) ? Paint.materialName(area) : null;
+        String stone = null;
+        for (int i = Paint.FACES + 1; i < paint.length; i += 2) {
+            int area = paint[i];
+            if (Paint.isMasonry(area) && stone == null) {
+                stone = Paint.materialName(area);
+            } else if (!Paint.isDye(area)) {
+                return null;
+            }
+        }
+        return stone;
     }
 }

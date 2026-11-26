@@ -43,26 +43,27 @@ public final class Areas {
                 if (!Paint.present(areaPaint)) {
                     continue;
                 }
-                TextureAtlasSprite target = sprite(RegionSprites.spriteId(mask.texture(), mask.names().get(a), variant(areaPaint)));
+                String variant = variant(areaPaint);
+                TextureAtlasSprite target = variant == null ? null : sprite(RegionSprites.spriteId(mask.texture(), mask.names().get(a), variant));
                 if (target == null) {
                     continue;
                 }
                 if (out == null) {
                     out = new ArrayList<>(quads);
                 }
-                out.add(PaintedQuads.overlay(quad, target, Paint.finish(areaPaint) == Paint.Finish.MATERIAL ? -1 : Paint.rgb(areaPaint)));
+                out.add(PaintedQuads.overlay(quad, target, -1));
             }
         }
         return out == null ? quads : out;
     }
 
-    /** The area sprite's variant for an area's paint: a dye, a material or masonry, "light" or "stain". */
+    /** The area sprite's variant for an area's paint: a dye, a material or masonry; null for a free colour, which areas never take. */
+    @org.jetbrains.annotations.Nullable
     public static String variant(int areaPaint) {
-        return switch (Paint.finish(areaPaint)) {
-            case MATERIAL -> Paint.isDye(areaPaint) ? "dye_" + Paint.dyeName(areaPaint) : Paint.materialName(areaPaint);
-            case LIGHT -> "light";
-            default -> "stain";
-        };
+        if (Paint.finish(areaPaint) != Paint.Finish.MATERIAL) {
+            return null;
+        }
+        return Paint.isDye(areaPaint) ? "dye_" + Paint.dyeName(areaPaint) : Paint.materialName(areaPaint);
     }
 
     /** An area sprite of the block atlas, or null if the atlas has none by that id. */

@@ -24,6 +24,25 @@ public final class ServerEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (PaintServer.toolGoesFirst(event.getItemStack())) {
             event.setUseBlock(TriState.FALSE);
+            return;
+        }
+        // A dye on a block's dyeable part (both sides: the client only says it was handled)
+        net.minecraft.world.InteractionResult dyed = com.goldskinmc.paintworks.common.DyeParts.onBlock(event.getEntity(), event.getHand(),
+                event.getPos(), event.getHitVec().getLocation(), event.getItemStack());
+        if (dyed != null) {
+            event.setCanceled(true);
+            event.setCancellationResult(dyed);
+        }
+    }
+
+    /** A dye used in the air at an enchanting table's book. */
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        net.minecraft.world.InteractionResult dyed = com.goldskinmc.paintworks.common.DyeParts.onAir(event.getEntity(), event.getHand(),
+                event.getItemStack(), event.getEntity().blockInteractionRange());
+        if (dyed != null) {
+            event.setCanceled(true);
+            event.setCancellationResult(dyed);
         }
     }
 
