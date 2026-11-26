@@ -58,11 +58,8 @@ public final class Paint {
      * Masonry, by vanilla block id: what a texture-filled area (the enchanting table's base) can be made of, its own
      * texture filling it; a MATERIAL paint numbered {@link #MASONRY_BASE} on (docs/regions-format.md, "Masonry").
      */
-    public static final java.util.List<String> MASONRY = java.util.List.of("obsidian", "crying_obsidian", "stone", "cobblestone",
-            "mossy_cobblestone", "granite", "polished_granite", "diorite", "polished_diorite", "andesite", "polished_andesite", "calcite",
-            "tuff", "polished_tuff", "dripstone_block", "deepslate", "cobbled_deepslate", "polished_deepslate", "sandstone",
-            "red_sandstone", "netherrack", "basalt", "smooth_basalt", "blackstone", "polished_blackstone", "end_stone", "quartz_block",
-            "purpur_block", "prismarine");
+    // Raw, hard, dark rock of obsidian's own family only (owner, Nov 27: no polished versions; trimmed from 29)
+    public static final java.util.List<String> MASONRY = java.util.List.of("obsidian", "crying_obsidian", "blackstone", "deepslate");
     public static final int MASONRY_BASE = 200;
 
     /** A trim material (MATERIALS) or a masonry block id (MASONRY) as a MATERIAL paint. */

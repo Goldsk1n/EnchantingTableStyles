@@ -497,11 +497,7 @@ public final class RegionSprites implements SpriteSource {
     /** Masonry blocks whose side, top and bottom textures are not all named after the block (the format file's table). */
     static final Map<String, String[]> MASONRY_TEXTURES = Map.of(
             "deepslate", new String[] {"deepslate", "deepslate_top", "deepslate_top"},
-            "sandstone", new String[] {"sandstone", "sandstone_top", "sandstone_bottom"},
-            "red_sandstone", new String[] {"red_sandstone", "red_sandstone_top", "red_sandstone_bottom"},
-            "basalt", new String[] {"basalt_side", "basalt_top", "basalt_top"},
-            "blackstone", new String[] {"blackstone", "blackstone_top", "blackstone_top"},
-            "quartz_block", new String[] {"quartz_block_side", "quartz_block_top", "quartz_block_bottom"});
+            "blackstone", new String[] {"blackstone", "blackstone_top", "blackstone_top"});
 
     /**
      * A masonry texture's pixels (ABGR, first frame) at an area's pixels, in the order {@link #add} lists them: pixel (x, y)

@@ -83,6 +83,7 @@ class PaintTest {
             assertEquals(m, Paint.materialName(paint));
         }
         assertEquals("quartz", Paint.materialName(Paint.material("quartz")));
-        assertEquals("quartz_block", Paint.materialName(Paint.material("quartz_block")));
+        assertEquals("crying_obsidian", Paint.materialName(Paint.material("crying_obsidian")));
+        assertEquals(java.util.List.of("obsidian", "crying_obsidian", "blackstone", "deepslate"), Paint.MASONRY);
     }
 }
