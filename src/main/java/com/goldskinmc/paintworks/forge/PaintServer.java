@@ -112,17 +112,22 @@ public final class PaintServer {
     }
 
     /**
-     * A painted block's own item keeps its paint. Forge 1.20.1 has no block drops event: a dropped item that appears in a
-     * block whose paint went this tick, and is that block's item, takes the paint.
+     * A painted block's own item keeps its paint. Forge 1.20.1 has no block drops event: a dropped item that appears inside a
+     * painted block, or one whose paint went this tick, and is that block's item, takes the paint. Both orders happen:
+     * Level.destroyBlock drops before it removes the block, a player's break removes it first.
      */
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
-        if (!(event.getEntity() instanceof ItemEntity drop) || REMOVED_THIS_TICK.isEmpty() || event.getLevel().isClientSide()) {
+        if (!(event.getEntity() instanceof ItemEntity drop) || event.getLevel().isClientSide()) {
             return;
         }
         BlockPos at = BlockPos.containing(drop.position());
         int[] faces = REMOVED_THIS_TICK.get(at.asLong());
         Block block = REMOVED_BLOCKS.get(at.asLong());
+        if (faces == null) {
+            faces = get(event.getLevel(), at);
+            block = event.getLevel().getBlockState(at).getBlock();
+        }
         ItemStack stack = drop.getItem();
         if (faces != null && stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == block) {
             ItemPaint.set(stack, ItemPaint.of(faces));

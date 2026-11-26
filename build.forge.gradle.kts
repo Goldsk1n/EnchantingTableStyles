@@ -37,6 +37,7 @@ legacyForge {
 		register("client") {
 			client()
 			gameDirectory = file("run")
+			programArguments.addAll("--width", "1280", "--height", "720")
 		}
 		register("server") {
 			server()
@@ -91,3 +92,6 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.named("createMinecraftArtifacts") {
 	dependsOn("stonecutterGenerate")
 }
+
+// Developer additions, kept outside this repository: -Ppaintworks_mod_dev_extras=<folder>
+providers.gradleProperty("paintworks_mod_dev_extras").orNull?.let { apply(from = "$it/dev-extras-mod-forge.gradle") }
