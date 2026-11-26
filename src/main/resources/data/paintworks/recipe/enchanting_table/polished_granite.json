@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "paintworks_enchanting_table",
+  "pattern": [
+    " S ",
+    "STS",
+    " S "
+  ],
+  "key": {
+    "S": {"item": "minecraft:polished_granite"},
+    "T": {"item": "minecraft:enchanting_table"}
+  },
+  "result": {
+    "id": "minecraft:enchanting_table",
+    "count": 1,
+    "components": {"paintworks:paint": [0, 0, 0, 0, 0, 0, 351871579, 117440718]}
+  }
+}

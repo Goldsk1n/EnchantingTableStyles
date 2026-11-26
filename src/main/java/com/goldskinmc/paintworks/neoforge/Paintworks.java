@@ -11,6 +11,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -66,6 +67,14 @@ public final class Paintworks implements Platform {
             if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 event.accept(BRUSH.get());
                 event.accept(SCRAPER.get());
+            }
+            // The crafted looks right after the vanilla table they are made from
+            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                java.util.List<net.minecraft.world.item.ItemStack> tables = com.goldskinmc.paintworks.common.VariantNames.enchantingTables();
+                for (int i = tables.size() - 1; i >= 0; i--) {
+                    event.insertAfter(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTING_TABLE), tables.get(i),
+                            CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+                }
             }
         });
     }

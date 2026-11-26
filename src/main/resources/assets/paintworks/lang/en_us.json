@@ -1,1 +1,5 @@
-{"item.paintworks.paint_brush":"Brush","item.paintworks.scraper":"Scraper"}
+{
+  "item.paintworks.paint_brush": "Brush",
+  "item.paintworks.scraper": "Scraper",
+  "paintworks.variant": "%1$s %2$s"
+}
