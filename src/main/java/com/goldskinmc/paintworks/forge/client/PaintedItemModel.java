@@ -1,9 +1,9 @@
 package com.goldskinmc.paintworks.forge.client;
 
-import com.goldskinmc.paintworks.forge.Paintworks;
+import com.goldskinmc.paintworks.common.client.Areas;
 import com.goldskinmc.paintworks.core.PaintedQuads;
 import com.goldskinmc.paintworks.core.RenderSettings;
-import com.goldskinmc.paintworks.forge.ItemPaint;
+import com.goldskinmc.paintworks.common.ItemPaint;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;

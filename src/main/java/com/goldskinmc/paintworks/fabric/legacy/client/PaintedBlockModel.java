@@ -2,6 +2,8 @@ package com.goldskinmc.paintworks.fabric.legacy.client;
 
 import com.goldskinmc.paintworks.core.ClientPaint;
 import com.goldskinmc.paintworks.core.Paint;
+import com.goldskinmc.paintworks.common.client.Areas;
+import com.goldskinmc.paintworks.common.client.WrappedModel;
 import com.goldskinmc.paintworks.core.PaintedQuads;
 import com.goldskinmc.paintworks.core.RenderSettings;
 import java.util.List;
@@ -28,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * area overlays as cut-out (the block's own quads go cut-out with them, as on NeoForge). Unpainted blocks pass straight
  * through to the wrapped model, whatever it is.
  */
-public final class PaintedBlockModel extends ForwardingBakedModel {
+public final class PaintedBlockModel extends ForwardingBakedModel implements WrappedModel {
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
     public PaintedBlockModel(BakedModel original) {
@@ -73,6 +75,7 @@ public final class PaintedBlockModel extends ForwardingBakedModel {
         return renderer == null ? null : renderer.materialFinder().blendMode(BlendMode.CUTOUT).find();
     }
 
+    @Override
     public BakedModel original() {
         return wrapped;
     }

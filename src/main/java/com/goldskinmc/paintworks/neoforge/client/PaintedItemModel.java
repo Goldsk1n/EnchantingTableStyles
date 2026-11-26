@@ -1,9 +1,9 @@
 package com.goldskinmc.paintworks.neoforge.client;
 
-import com.goldskinmc.paintworks.neoforge.Paintworks;
 import com.goldskinmc.paintworks.core.PaintedQuads;
 import com.goldskinmc.paintworks.core.RenderSettings;
-import com.goldskinmc.paintworks.neoforge.ItemPaint;
+import com.goldskinmc.paintworks.common.ItemPaint;
+import com.goldskinmc.paintworks.common.client.Areas;
 import java.util.List;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -33,7 +33,7 @@ public final class PaintedItemModel extends BakedModelWrapper<BakedModel> {
             @Override
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
                 BakedModel resolved = inner.resolve(model == PaintedItemModel.this ? originalModel : model, stack, level, entity, seed);
-                ItemPaint paint = stack.get(Paintworks.ITEM_PAINT.get());
+                ItemPaint paint = ItemPaint.get(stack);
                 if (paint == null || resolved == null) {
                     return resolved;
                 }

@@ -1,6 +1,6 @@
 package com.goldskinmc.paintworks.fabric.legacy.mixin;
 
-import com.goldskinmc.paintworks.fabric.legacy.PaintServer;
+import com.goldskinmc.paintworks.common.PaintServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.PlayerChunkSender;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;

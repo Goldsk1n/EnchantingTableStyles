@@ -1,0 +1,27 @@
+package com.goldskinmc.paintworks.common.mixin;
+
+import com.goldskinmc.paintworks.common.PaintServer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Paint belongs to a block: when a block becomes a different block (broken, replaced, moved by a piston, set by a command),
+ * the server takes its paint off and tells the clients. A state change within one block (a log's axis, a door opening) keeps
+ * it. There is no event for every block change, so this is a mixin.
+ */
+@Mixin(LevelChunk.class)
+public abstract class LevelChunkMixin {
+    @Inject(method = "setBlockState", at = @At("RETURN"))
+    private void paintworks$blockChanged(BlockPos pos, BlockState state, boolean isMoving, CallbackInfoReturnable<BlockState> cir) {
+        BlockState old = cir.getReturnValue();
+        LevelChunk self = (LevelChunk) (Object) this;
+        if (old != null && old.getBlock() != state.getBlock() && !self.getLevel().isClientSide) {
+            PaintServer.blockChanged(self, pos, old.getBlock());
+        }
+    }
+}

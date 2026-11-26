@@ -4,12 +4,8 @@
   "package": "com.goldskinmc.paintworks.forge.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "paintworks.refmap.json",
-  "mixins": [
-    "BlockItemMixin",
-    "LevelChunkMixin"
-  ],
+  "mixins": [],
   "client": [
-    "EnchantTableRendererMixin",
     "SpriteSourcesInvoker"
   ],
   "injectors": {

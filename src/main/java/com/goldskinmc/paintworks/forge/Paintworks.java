@@ -1,7 +1,12 @@
 package com.goldskinmc.paintworks.forge;
 
-import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import com.goldskinmc.paintworks.common.BrushItem;
+import com.goldskinmc.paintworks.common.ChunkPaint;
+import com.goldskinmc.paintworks.common.Ids;
+import com.goldskinmc.paintworks.common.PaintNetwork;
+import com.goldskinmc.paintworks.common.Platform;
+import com.goldskinmc.paintworks.common.ScraperItem;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -16,19 +21,16 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-import org.slf4j.Logger;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Forge 1.20.1: the same mod as the NeoForge layer, on Forge's APIs (a chunk capability for storage, NBT on items, a
- * SimpleChannel). Kept as its own package (docs/build.md): Forge stays on 1.20.1, so this layer is not shared with
- * NeoForge's.
+ * Forge 1.20.1: registration and the loader's side of the shared code (common): chunk paint in a capability
+ * ({@link PaintCapability}), item paint in the stack's tag (common.ItemPaint on 1.20.1), a SimpleChannel
+ * ({@link ForgeNetwork}). The game's events are in {@link ServerEvents}, the client's in client.ClientEvents.
  */
-@Mod(Paintworks.MOD_ID)
-public final class Paintworks {
-    public static final String MOD_ID = "paintworks";
-    public static final Logger LOGGER = LogUtils.getLogger();
-
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+@Mod(Ids.MOD_ID)
+public final class Paintworks implements Platform {
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Ids.MOD_ID);
 
     public static final RegistryObject<BrushItem> BRUSH = ITEMS.register("paint_brush",
             () -> new BrushItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
@@ -36,12 +38,13 @@ public final class Paintworks {
             () -> new ScraperItem(new Item.Properties().stacksTo(1)));
 
     public Paintworks() {
+        Platform.set(this);
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, PaintworksConfig.SPEC);
         ITEMS.register(modBus);
-        PaintNetwork.register();
-        modBus.addListener(ChunkPaint::registerCapability);
-        MinecraftForge.EVENT_BUS.addGenericListener(LevelChunk.class, ChunkPaint::attach);
+        ForgeNetwork.register();
+        modBus.addListener(PaintCapability::register);
+        MinecraftForge.EVENT_BUS.addGenericListener(LevelChunk.class, PaintCapability::attach);
         net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                 () -> () -> com.goldskinmc.paintworks.forge.client.ClientEvents.init(modBus));
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
@@ -52,7 +55,28 @@ public final class Paintworks {
         });
     }
 
-    public static ResourceLocation id(String path) {
-        return new ResourceLocation(MOD_ID, path);
+    /** Every level chunk carries an (often empty) paint capability: none is reported while it is empty. */
+    @Override
+    @Nullable
+    public ChunkPaint chunkPaint(LevelChunk chunk) {
+        ChunkPaint paint = PaintCapability.of(chunk);
+        return paint == null || paint.blocks().isEmpty() ? null : paint;
+    }
+
+    @Override
+    public ChunkPaint chunkPaintOrCreate(LevelChunk chunk) {
+        ChunkPaint paint = PaintCapability.of(chunk);
+        // A chunk without the capability (not a level chunk of ours): paint there is kept nowhere
+        return paint != null ? paint : new ChunkPaint();
+    }
+
+    @Override
+    public void removeChunkPaint(LevelChunk chunk) {
+        // The capability stays, empty
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, PaintNetwork.PaintPayload payload) {
+        ForgeNetwork.sendTo(player, payload);
     }
 }

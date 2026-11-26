@@ -1,10 +1,10 @@
 package com.goldskinmc.paintworks.fabric.legacy.client;
 
 import com.goldskinmc.paintworks.core.Paint;
+import com.goldskinmc.paintworks.common.client.Areas;
 import com.goldskinmc.paintworks.core.PaintedQuads;
 import com.goldskinmc.paintworks.core.RenderSettings;
-import com.goldskinmc.paintworks.fabric.legacy.ItemPaint;
-import com.goldskinmc.paintworks.fabric.legacy.PaintworksFabric;
+import com.goldskinmc.paintworks.common.ItemPaint;
 import java.util.List;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.renderer.v1.Renderer;
@@ -39,7 +39,7 @@ public final class PaintedItemModel extends ForwardingBakedModel {
 
     @Override
     public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) {
-        ItemPaint paint = stack.get(PaintworksFabric.ITEM_PAINT);
+        ItemPaint paint = ItemPaint.get(stack);
         if (paint == null) {
             super.emitItemQuads(stack, random, context);
             return;

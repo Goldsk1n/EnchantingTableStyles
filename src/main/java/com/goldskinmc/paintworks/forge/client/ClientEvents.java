@@ -1,9 +1,16 @@
 package com.goldskinmc.paintworks.forge.client;
 
-import com.goldskinmc.paintworks.forge.Paintworks;
+import com.goldskinmc.paintworks.common.Log;
+import com.goldskinmc.paintworks.common.PaintNetwork;
+import com.goldskinmc.paintworks.common.client.Areas;
+import com.goldskinmc.paintworks.common.client.ClientPlatform;
+import com.goldskinmc.paintworks.common.client.LiftedSprites;
+import com.goldskinmc.paintworks.common.client.RegionSprites;
+import com.goldskinmc.paintworks.forge.ForgeNetwork;
+import com.goldskinmc.paintworks.forge.PaintworksConfig;
+import com.goldskinmc.paintworks.forge.mixin.SpriteSourcesInvoker;
 import com.goldskinmc.paintworks.core.ClientPaint;
 import com.goldskinmc.paintworks.core.RenderSettings;
-import com.goldskinmc.paintworks.forge.PaintNetwork;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +18,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.SectionPos;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.model.data.ModelData;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -25,7 +39,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.ChunkEvent;
 
 /** Client wiring: the model wrappers, paint from the server, chunks unloading, and {@code /paintworks_client approach a|b}. */
-public final class ClientEvents {
+public final class ClientEvents implements ClientPlatform {
     /** Models wrapped at the last bake, for the log. */
     public static int wrappedBlocks;
     public static int wrappedItems;
@@ -35,15 +49,17 @@ public final class ClientEvents {
 
     /** Forge 1.20.1: called from the mod's constructor on the client (no client-only @Mod classes there). */
     public static void init(IEventBus modBus) {
+        ClientPlatform.set(new ClientEvents());
         modBus.addListener(EventPriority.LOWEST, ClientEvents::wrapModels);
         modBus.addListener((ModelEvent.BakingCompleted e) -> {
             RenderSettings.forgetSprites();
             Areas.forget();
-            Paintworks.LOGGER.info("Paintworks: {} lifted copies made for the light stain in {} ms of loading", LiftedSprites.made.get(),
+            Log.LOGGER.info("Paintworks: {} lifted copies made for the light stain in {} ms of loading", LiftedSprites.made.get(),
                     LiftedSprites.nanos.get() / 1_000_000);
         });
-        LiftedSprites.register();
-        RegionSprites.register();
+        // No event registers atlas source types on Forge 1.20.1: vanilla's own method, opened (mixin.SpriteSourcesInvoker)
+        LiftedSprites.setType(SpriteSourcesInvoker.paintworks$register(LiftedSprites.ID.toString(), LiftedSprites.CODEC.codec()));
+        RegionSprites.setType(SpriteSourcesInvoker.paintworks$register(RegionSprites.ID.toString(), RegionSprites.CODEC.codec()));
         MinecraftForge.EVENT_BUS.addListener((ChunkEvent.Unload e) -> {
             if (e.getLevel().isClientSide()) {
                 ClientPaint.dropChunk(e.getChunk().getPos().x, e.getChunk().getPos().z);
@@ -69,7 +85,7 @@ public final class ClientEvents {
      */
     private static void wrapModels(ModelEvent.ModifyBakingResult event) {
         if (Boolean.getBoolean("paintworks.noWrap")) {
-            Paintworks.LOGGER.info("Paintworks: model wrapping off (-Dpaintworks.noWrap), a control run");
+            Log.LOGGER.info("Paintworks: model wrapping off (-Dpaintworks.noWrap), a control run");
             return;
         }
         // 1.20.1: block state and item models are keyed by ModelResourceLocation, standalone models by plain locations
@@ -92,18 +108,29 @@ public final class ClientEvents {
         }
         wrappedBlocks += blocks;
         wrappedItems += items;
-        Paintworks.LOGGER.info("Paintworks wrapped {} block models and {} item models ({} in the map)", blocks, items, models.size());
+        Log.LOGGER.info("Paintworks wrapped {} block models and {} item models ({} in the map)", blocks, items, models.size());
     }
 
-    /** Paint from the server: store it and re-mesh the sections it touches. */
-    public static void apply(List<PaintNetwork.Entry> entries) {
-        Minecraft mc = Minecraft.getInstance();
-        for (PaintNetwork.Entry entry : entries) {
-            ClientPaint.set(entry.pos(), entry.faces(), key -> {
-                if (RenderSettings.approach == RenderSettings.Approach.A) {
-                    mc.levelRenderer.setSectionDirty(SectionPos.x(key), SectionPos.y(key), SectionPos.z(key));
-                }
-            });
+    @Override
+    public void sendToServer(PaintNetwork.ClickPayload payload) {
+        ForgeNetwork.sendToServer(payload);
+    }
+
+    @Override
+    public boolean paintBook() {
+        return PaintworksConfig.paintBook();
+    }
+
+    @Override
+    public List<BakedQuad> worldQuads(BakedModel model, BlockState state, Direction side, RandomSource random, BlockAndTintGetter level,
+            BlockPos pos) {
+        ModelData data = model.getModelData(level, pos, state, ModelData.EMPTY);
+        long seed = state.getSeed(pos);
+        List<BakedQuad> quads = new java.util.ArrayList<>();
+        for (RenderType layer : model.getRenderTypes(state, random, data)) {
+            random.setSeed(seed);
+            quads.addAll(model.getQuads(state, side, random, data, layer));
         }
+        return quads;
     }
 }

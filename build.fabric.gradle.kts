@@ -1,6 +1,6 @@
 // Fabric nodes (versions/<minecraft>-fabric): Fabric Loom through loom-back-compat, which picks the remapping Loom for
-// obfuscated versions (1.21.x) and the plain one for 26.x. 26.3 carries the spike's port (blocks painted per face);
-// 1.21.1 builds the core and a stand-in entry point so far.
+// obfuscated versions (1.21.x) and the plain one for 26.x. 1.21.1 carries the shared code (common) and the Fabric layer
+// (fabric/legacy); 26.3 the spike's early port (blocks painted per face, fabric/modern), without the shared code yet.
 plugins {
 	id("dev.kikugie.loom-back-compat")
 }
@@ -21,14 +21,14 @@ sourceSets.main {
 	java {
 		exclude("com/goldskinmc/paintworks/neoforge/**", "com/goldskinmc/paintworks/forge/**")
 		// The 26.x port (BlockStateModel; the core's quad painting is for the older model classes) and the 1.21.x layer
-		if (modern) exclude("com/goldskinmc/paintworks/fabric/legacy/**", "com/goldskinmc/paintworks/core/PaintedQuads.java",
-			"com/goldskinmc/paintworks/core/RenderSettings.java")
+		if (modern) exclude("com/goldskinmc/paintworks/fabric/legacy/**", "com/goldskinmc/paintworks/common/**",
+			"com/goldskinmc/paintworks/core/PaintedQuads.java", "com/goldskinmc/paintworks/core/RenderSettings.java")
 		else exclude("com/goldskinmc/paintworks/fabric/modern/**")
 	}
 	resources {
-		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.mixins.json", "paintworks.forge.mixins.json")
+		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.forge.mixins.json")
 		// The 26.x probe has no areas, items or atlas sources yet
-		if (modern) exclude("assets/**", "paintworks.fabric.mixins.json")
+		if (modern) exclude("assets/**", "paintworks.mixins.json", "paintworks.fabric.mixins.json")
 	}
 }
 

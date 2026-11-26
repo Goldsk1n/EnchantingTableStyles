@@ -35,7 +35,7 @@ public final class PaintworksConfig {
                     }
                 }
             } catch (IOException e) {
-                PaintworksFabric.LOGGER.warn("Paintworks: could not read {}: {}", file, e.toString());
+                com.goldskinmc.paintworks.common.Log.LOGGER.warn("Paintworks: could not read {}: {}", file, e.toString());
             }
             paintBook = Boolean.parseBoolean(properties.getProperty("paintBook", "true"));
         }

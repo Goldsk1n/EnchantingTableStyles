@@ -1,5 +1,7 @@
 package com.goldskinmc.paintworks.neoforge.client;
 
+import com.goldskinmc.paintworks.common.client.Areas;
+import com.goldskinmc.paintworks.common.client.WrappedModel;
 import com.goldskinmc.paintworks.core.ClientPaint;
 import com.goldskinmc.paintworks.core.Paint;
 import com.goldskinmc.paintworks.core.PaintedQuads;
@@ -24,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  * client's paint (one map lookup, none when nothing is painted) and carries its faces to {@link #getQuads}, which paints the
  * quads of painted faces. Everything else passes through to the wrapped model.
  */
-public final class PaintedBlockModel extends BakedModelWrapper<BakedModel> {
+public final class PaintedBlockModel extends BakedModelWrapper<BakedModel> implements WrappedModel {
     public static final ModelProperty<int[]> PAINT = new ModelProperty<>();
     /** Painted blocks meshed, for the measurements. */
     public static final java.util.concurrent.atomic.AtomicLong paintedQuadCalls = new java.util.concurrent.atomic.AtomicLong();
@@ -90,6 +92,7 @@ public final class PaintedBlockModel extends BakedModelWrapper<BakedModel> {
         return ChunkRenderTypeSet.of(types);
     }
 
+    @Override
     public BakedModel original() {
         return originalModel;
     }

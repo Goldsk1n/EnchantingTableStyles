@@ -4,12 +4,9 @@
   "package": "com.goldskinmc.paintworks.fabric.legacy.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockItemMixin",
-    "LevelChunkMixin",
     "PlayerChunkSenderMixin"
   ],
   "client": [
-    "EnchantTableRendererMixin",
     "SpriteSourcesInvoker"
   ],
   "injectors": {

@@ -1,44 +1,52 @@
 package com.goldskinmc.paintworks.neoforge;
 
-import com.goldskinmc.paintworks.neoforge.BrushItem;
-import com.goldskinmc.paintworks.neoforge.ChunkPaint;
-import com.goldskinmc.paintworks.neoforge.ItemPaint;
-import com.goldskinmc.paintworks.neoforge.PaintNetwork;
-import com.goldskinmc.paintworks.neoforge.ScraperItem;
-import com.mojang.logging.LogUtils;
+import com.goldskinmc.paintworks.common.BrushItem;
+import com.goldskinmc.paintworks.common.ChunkPaint;
+import com.goldskinmc.paintworks.common.Ids;
+import com.goldskinmc.paintworks.common.ItemPaint;
+import com.goldskinmc.paintworks.common.PaintNetwork;
+import com.goldskinmc.paintworks.common.Platform;
+import com.goldskinmc.paintworks.common.ScraperItem;
 import java.util.function.Supplier;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import org.slf4j.Logger;
+import org.jetbrains.annotations.Nullable;
 
-/** Spike: paint any face of any block, and any item. See docs/paint-anything-spike-plan.md in the workspace. */
-@Mod(Paintworks.MOD_ID)
-public final class Paintworks {
-    public static final String MOD_ID = "paintworks";
-    public static final Logger LOGGER = LogUtils.getLogger();
+/**
+ * NeoForge: registration and the loader's side of the shared code (common): chunk paint in a data attachment, the item
+ * components, the payloads. The game's events are in {@link ServerEvents}, the client's in client.ClientEvents.
+ */
+@Mod(Ids.MOD_ID)
+public final class Paintworks implements Platform {
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Ids.MOD_ID);
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Ids.MOD_ID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Ids.MOD_ID);
 
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-    private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, MOD_ID);
-    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MOD_ID);
+    static {
+        // Paint carried by an item: a painted block's six faces, or one colour on a plain item
+        COMPONENTS.register("paint", () -> ItemPaint.TYPE = DataComponentType.<ItemPaint>builder().persistent(ItemPaint.CODEC)
+                .networkSynchronized(ItemPaint.STREAM_CODEC).build());
+        // The Brush's colour and finish, packed as one face (core.Paint)
+        COMPONENTS.register("brush", () -> ItemPaint.BRUSH_TYPE = DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
+                .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.INT).build());
+    }
 
-    /** Paint carried by an item: a painted block's six faces, or one colour on a plain item. */
-    public static final Supplier<DataComponentType<ItemPaint>> ITEM_PAINT = COMPONENTS.register("paint",
-            () -> DataComponentType.<ItemPaint>builder().persistent(ItemPaint.CODEC).networkSynchronized(ItemPaint.STREAM_CODEC).build());
-    /** The Brush's colour and finish, packed as one face (core.Paint). */
-    public static final Supplier<DataComponentType<Integer>> BRUSH_PAINT = COMPONENTS.register("brush",
-            () -> DataComponentType.<Integer>builder().persistent(com.mojang.serialization.Codec.INT)
-                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.INT).build());
     public static final Supplier<AttachmentType<ChunkPaint>> CHUNK_PAINT = ATTACHMENTS.register("paint",
             () -> AttachmentType.builder(ChunkPaint::new).serialize(ChunkPaint.CODEC).build());
 
@@ -47,12 +55,13 @@ public final class Paintworks {
     public static final DeferredItem<ScraperItem> SCRAPER = ITEMS.register("scraper",
             () -> new ScraperItem(new Item.Properties().stacksTo(1)));
 
-    public Paintworks(IEventBus modBus, net.neoforged.fml.ModContainer container) {
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.goldskinmc.paintworks.neoforge.PaintworksConfig.SPEC);
+    public Paintworks(IEventBus modBus, ModContainer container) {
+        Platform.set(this);
+        container.registerConfig(ModConfig.Type.CLIENT, PaintworksConfig.SPEC);
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
-        modBus.addListener(PaintNetwork::register);
+        modBus.addListener(Paintworks::registerPayloads);
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, event -> {
             if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 event.accept(BRUSH.get());
@@ -61,7 +70,42 @@ public final class Paintworks {
         });
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1")
+                .playToClient(PaintNetwork.PaintPayload.TYPE, PaintNetwork.PaintPayload.CODEC,
+                        (payload, context) -> context.enqueueWork(() -> ClientHooks.apply(payload)))
+                .playToServer(PaintNetwork.ClickPayload.TYPE, PaintNetwork.ClickPayload.CODEC, (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        BrushItem.applyClick(player, payload);
+                    }
+                }));
+    }
+
+    @Override
+    @Nullable
+    public ChunkPaint chunkPaint(LevelChunk chunk) {
+        return chunk.hasData(CHUNK_PAINT) ? chunk.getData(CHUNK_PAINT) : null;
+    }
+
+    @Override
+    public ChunkPaint chunkPaintOrCreate(LevelChunk chunk) {
+        return chunk.getData(CHUNK_PAINT);
+    }
+
+    @Override
+    public void removeChunkPaint(LevelChunk chunk) {
+        chunk.removeData(CHUNK_PAINT);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, PaintNetwork.PaintPayload payload) {
+        PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    /** Kept apart so the server never loads client classes. */
+    private static final class ClientHooks {
+        static void apply(PaintNetwork.PaintPayload payload) {
+            com.goldskinmc.paintworks.common.client.ClientPaintSync.apply(payload.entries());
+        }
     }
 }
