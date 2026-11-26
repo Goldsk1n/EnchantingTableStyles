@@ -27,8 +27,8 @@ public final class Variants {
 
     /**
      * The masonry a crafted look is named after: a paint with bare faces, exactly one area filled with masonry, and any
-     * other areas dyed (a deepslate table with blue cloth is still a Deepslate Enchanting Table); else null (hand-painted
-     * blocks keep their own name).
+     * other areas dyed or in a material (a deepslate table with blue cloth and gold corners is still a Deepslate Enchanting
+     * Table); else null (hand-painted blocks keep their own name).
      */
     public static String namedStone(int[] paint) {
         if (paint == null || paint.length < Paint.FACES + 2) {
@@ -44,7 +44,8 @@ public final class Variants {
             int area = paint[i];
             if (Paint.isMasonry(area) && stone == null) {
                 stone = Paint.materialName(area);
-            } else if (!Paint.isDye(area)) {
+            } else if (Paint.finish(area) != Paint.Finish.MATERIAL || Paint.isMasonry(area)) {
+                // Only what survival crafting gives keeps the name: dyes and materials; free colours do not
                 return null;
             }
         }

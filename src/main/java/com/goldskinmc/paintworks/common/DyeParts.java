@@ -1,6 +1,7 @@
 package com.goldskinmc.paintworks.common;
 
 import com.goldskinmc.paintworks.core.Dyeable;
+import com.goldskinmc.paintworks.core.MaterialParts;
 import com.goldskinmc.paintworks.core.Paint;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -22,8 +23,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Dyes in survival (owner, Nov 26; core.Dyeable): a block's dyeable part takes a dye right-clicked on it, using the dye up
- * outside creative, and its item takes one in crafting. The loaders call {@link #onBlock} and {@link #onAir} from their
+ * Dyes and materials in survival (owner, Nov 26; core.Dyeable, core.MaterialParts): a block's dyeable part takes a dye
+ * right-clicked on it, using the dye up outside creative; in crafting its item takes a dye, or one item of a material on
+ * its material part (never on a click: lapis and ingots in hand must still open the table). The loaders call {@link #onBlock} and {@link #onAir} from their
  * right-click events, on both sides (the client only to say it was handled), and wrap {@link #craft} in a crafting recipe.
  */
 public final class DyeParts {
@@ -99,40 +101,58 @@ public final class DyeParts {
         return InteractionResult.CONSUME;
     }
 
+    /** The material a crafting item stands for (core.MaterialParts: a gold ingot is gold), or null. */
+    @Nullable
+    public static String materialOf(ItemStack stack) {
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id.getNamespace().equals("minecraft") ? MaterialParts.materialOf(id.getPath()) : null;
+    }
+
     /**
-     * Crafting: one block item with a dyeable part and one dye give that item with its part dyed, its other paint kept
-     * (a deepslate table stays deepslate); null when the grid holds anything else or the colour would not change.
+     * Crafting: one block item with a part and one item that changes it give that item changed, its other paint kept (a
+     * deepslate table stays deepslate): a dye on its dyeable part (the cloth), a material's item on its material part (the
+     * corners). Null when the grid holds anything else or nothing would change.
      */
     @Nullable
     public static ItemStack craft(List<ItemStack> grid) {
         ItemStack block = null;
-        String dye = null;
+        ItemStack changer = null;
         for (ItemStack stack : grid) {
             if (stack.isEmpty()) {
                 continue;
             }
-            String d = dyeOf(stack);
-            if (d != null) {
-                if (dye != null) {
+            boolean isChanger = dyeOf(stack) != null || materialOf(stack) != null;
+            if (isChanger) {
+                if (changer != null) {
                     return null;
                 }
-                dye = d;
+                changer = stack;
             } else if (block == null) {
                 block = stack;
             } else {
                 return null;
             }
         }
-        if (block == null || dye == null || !(block.getItem() instanceof BlockItem item)) {
-            return null;
-        }
-        Dyeable.Part part = partOf(item.getBlock());
-        if (part == null) {
+        if (block == null || changer == null || !(block.getItem() instanceof BlockItem item)) {
             return null;
         }
         ItemPaint paint = ItemPaint.get(block);
         int[] now = paint == null ? null : paint.array();
-        int[] next = Dyeable.dyed(now, part, dye);
+        int[] next;
+        String dye = dyeOf(changer);
+        if (dye != null) {
+            Dyeable.Part part = partOf(item.getBlock());
+            if (part == null) {
+                return null;
+            }
+            next = Dyeable.dyed(now, part, dye);
+        } else {
+            MaterialParts.Part part = materialPartOf(item.getBlock());
+            if (part == null) {
+                return null;
+            }
+            next = MaterialParts.swapped(now, part, materialOf(changer));
+        }
         if (next == now) {
             return null;
         }
@@ -144,5 +164,11 @@ public final class DyeParts {
             ItemPaint.set(out, ItemPaint.of(next));
         }
         return out;
+    }
+
+    @Nullable
+    static MaterialParts.Part materialPartOf(Block block) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        return id.getNamespace().equals("minecraft") ? MaterialParts.of(id.getPath()) : null;
     }
 }

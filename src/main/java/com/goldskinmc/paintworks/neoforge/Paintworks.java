@@ -41,9 +41,9 @@ public final class Paintworks implements Platform {
     private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Ids.MOD_ID);
 
-    /** A block item crafted with a dye: its dyeable part dyed (common.DyeParts.craft); data/paintworks/recipe/dye_part.json. */
-    public static final Supplier<net.minecraft.world.item.crafting.RecipeSerializer<DyePartRecipe>> DYE_PART = RECIPE_SERIALIZERS.register("dye_part",
-            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(DyePartRecipe::new));
+    /** A block item crafted with a dye or a material's item: that part changed (common.DyeParts.craft); data/paintworks/recipe/part.json. */
+    public static final Supplier<net.minecraft.world.item.crafting.RecipeSerializer<PartRecipe>> PART = RECIPE_SERIALIZERS.register("part",
+            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(PartRecipe::new));
 
     static {
         // Paint carried by an item: a painted block's six faces, or one colour on a plain item

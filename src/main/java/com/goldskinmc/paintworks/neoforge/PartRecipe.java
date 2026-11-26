@@ -9,9 +9,9 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** NeoForge's crafting recipe around {@link DyeParts#craft}: one recipe for every dye and every dyeable block. */
-public final class DyePartRecipe extends CustomRecipe {
-    public DyePartRecipe(CraftingBookCategory category) {
+/** NeoForge's crafting recipe around {@link DyeParts#craft}: one recipe for every dye, material and block with parts. */
+public final class PartRecipe extends CustomRecipe {
+    public PartRecipe(CraftingBookCategory category) {
         super(category);
     }
 
@@ -33,6 +33,6 @@ public final class DyePartRecipe extends CustomRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return Paintworks.DYE_PART.get();
+        return Paintworks.PART.get();
     }
 }
