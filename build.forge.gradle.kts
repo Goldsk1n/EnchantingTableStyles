@@ -22,7 +22,7 @@ sourceSets.main {
 		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/neoforge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "paintworks.mixins.json")
+		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "paintworks.mixins.json", "paintworks.fabric.mixins.json")
 	}
 }
 

@@ -73,7 +73,12 @@ public final class PaintedQuads {
                 vertices[i + V] = Float.floatToRawIntBits(target.getV0() + v * (target.getV1() - target.getV0()));
             }
         }
+        // Fabric's BakedQuad is vanilla's (no ambient occlusion flag; NeoForge and Forge add one)
+        //? if fabric {
+        /*return new BakedQuad(vertices, -1, quad.getDirection(), coated ? target : sprite, quad.isShade());
+        *///?} else {
         return new BakedQuad(vertices, -1, quad.getDirection(), coated ? target : sprite, quad.isShade(), quad.hasAmbientOcclusion());
+        //?}
     }
 
     /**
@@ -97,6 +102,11 @@ public final class PaintedQuads {
             vertices[i + U] = Float.floatToRawIntBits(target.getU0() + u * (target.getU1() - target.getU0()));
             vertices[i + V] = Float.floatToRawIntBits(target.getV0() + v * (target.getV1() - target.getV0()));
         }
+        // Fabric's BakedQuad is vanilla's (no ambient occlusion flag; NeoForge and Forge add one)
+        //? if fabric {
+        /*return new BakedQuad(vertices, -1, quad.getDirection(), target, quad.isShade());
+        *///?} else {
         return new BakedQuad(vertices, -1, quad.getDirection(), target, quad.isShade(), quad.hasAmbientOcclusion());
+        //?}
     }
 }
