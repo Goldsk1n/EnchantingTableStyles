@@ -118,8 +118,6 @@ public final class RegionSprites implements SpriteSource {
                         continue;
                     }
                     // Areas take the 16 dyes, materials or masonry only: no free colours (owner, Nov 26)
-                    // The area's main tone across the whole block (the mask's "main"), or this texture's most common colour
-                    Integer blockMain = built.mask.mains().get(area);
                     if (!built.mask.materials().containsKey(area) && !built.mask.fills().containsKey(area)) {
                         // A colourable area: the 16 dyes, each shaded as its own wool is, at the area's own depth;
                         // the dye the area already is (the mask's "dyes") gives it as drawn
@@ -127,8 +125,8 @@ public final class RegionSprites implements SpriteSource {
                         for (String dye : Paint.DYES) {
                             Shade.Wool wool = wools.get(dye);
                             if (wool != null) {
-                                sprites += add(output, texture, area, "dye_" + dye, built,
-                                        dye.equals(ownDye) ? px -> px : px -> shade(px, wool, blockMain), index);
+                                sprites += addGrouped(output, texture, area, "dye_" + dye, built,
+                                        dye.equals(ownDye) ? (px, groups) -> px : (px, groups) -> shadeGroups(px, groups, built, wool), index);
                             }
                         }
                     }
@@ -181,8 +179,12 @@ public final class RegionSprites implements SpriteSource {
         return false;
     }
 
-    /** The texture's pixels (first frame) and its mask, scaled to it. */
-    private record Built(Mask mask, int[] pixels) {
+    /**
+     * The texture's pixels (first frame) and its mask, scaled to it; {@code groups}: each pixel's shade group (-1 none), an
+     * index into {@code groupNames}: the sidecar's region names, where "cover/lining" is a group of area "cover" that a dye
+     * shades from its own main tone (docs/regions-format.md, "Shade groups").
+     */
+    private record Built(Mask mask, int[] pixels, int[] groups, List<String> groupNames) {
     }
 
     @Nullable
@@ -198,10 +200,15 @@ public final class RegionSprites implements SpriteSource {
             return null;
         }
         List<String> names = new ArrayList<>();
+        List<String> groupNames = new ArrayList<>();
         Map<Integer, Integer> byColour = new HashMap<>();
         for (Map.Entry<String, com.google.gson.JsonElement> region : root.getAsJsonObject("regions").entrySet()) {
-            byColour.put(Paint.parseHex(region.getValue().getAsString()), names.size());
-            names.add(region.getKey());
+            byColour.put(Paint.parseHex(region.getValue().getAsString()), groupNames.size());
+            groupNames.add(region.getKey());
+            String area = areaOf(region.getKey());
+            if (!names.contains(area)) {
+                names.add(area);
+            }
         }
         Map<String, Integer> mains = new HashMap<>();
         if (root.has("main")) {
@@ -227,22 +234,38 @@ public final class RegionSprites implements SpriteSource {
             int mh = Math.min(mask.getHeight(), mw);
             int[] pixels = new int[w * h];
             int[] area = new int[w * h];
+            int[] groups = new int[w * h];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     pixels[y * w + x] = tex.getPixelRGBA(x, y);
                     int m = mask.getPixelRGBA(x * mw / w, y * mh / h);
                     int rgb = ((m & 0xFF) << 16) | (m & 0xFF00) | ((m >> 16) & 0xFF);
-                    area[y * w + x] = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
+                    int group = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
+                    groups[y * w + x] = group;
+                    area[y * w + x] = group < 0 ? -1 : names.indexOf(areaOf(groupNames.get(group)));
                 }
             }
             int[] keys = names.stream().mapToInt(Paint::areaKey).toArray();
-            return new Built(new Mask(texture, w, h, area, List.copyOf(names), keys, Map.copyOf(materials), Map.copyOf(mains), Map.copyOf(dyes), Map.copyOf(fills)), pixels);
+            return new Built(new Mask(texture, w, h, area, List.copyOf(names), keys, Map.copyOf(materials), Map.copyOf(mains), Map.copyOf(dyes), Map.copyOf(fills)), pixels,
+                    groups, List.copyOf(groupNames));
         }
+    }
+
+    /** The area a sidecar region names: "cover/lining" is a shade group of "cover". */
+    static String areaOf(String region) {
+        int slash = region.indexOf('/');
+        return slash < 0 ? region : region.substring(0, slash);
     }
 
     /** Adds one area sprite: the area's pixels through {@code transform}, everything else transparent. */
     private static int add(Output output, ResourceLocation texture, String area, String variant, Built built,
             java.util.function.UnaryOperator<int[]> transform, int index) {
+        return addGrouped(output, texture, area, variant, built, (px, groups) -> transform.apply(px), index);
+    }
+
+    /** As {@link #add}, the transform also given each pixel's shade group. */
+    private static int addGrouped(Output output, ResourceLocation texture, String area, String variant, Built built,
+            java.util.function.BinaryOperator<int[]> transform, int index) {
         Mask mask = built.mask;
         int n = 0;
         for (int i : mask.area()) {
@@ -254,13 +277,15 @@ public final class RegionSprites implements SpriteSource {
             return 0;
         }
         int[] inArea = new int[n];
+        int[] inGroups = new int[n];
         int k = 0;
         for (int i = 0; i < mask.area().length; i++) {
             if (mask.area()[i] == index) {
+                inGroups[k] = built.groups[i];
                 inArea[k++] = built.pixels[i];
             }
         }
-        int[] out = transform.apply(inArea);
+        int[] out = transform.apply(inArea, inGroups);
         ResourceLocation id = spriteId(texture, area, variant);
         //? if >=1.21 {
         output.add(id, loader -> {
@@ -328,6 +353,38 @@ public final class RegionSprites implements SpriteSource {
 
     static int rgbToAbgr(int rgb, int alphaFrom) {
         return (alphaFrom & 0xFF000000) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+    }
+
+    /**
+     * W for each shade group of an area apart: a group's pixels shaded from its own main tone (the sidecar's main for the
+     * group's region name, else the group's most common colour) with its own headroom, so a lighter lining takes the dye
+     * as fully as the leather beside it.
+     */
+    static int[] shadeGroups(int[] px, int[] groups, Built built, Shade.Wool wool) {
+        int[] out = new int[px.length];
+        for (int g : java.util.Arrays.stream(groups).distinct().toArray()) {
+            int count = 0;
+            for (int group : groups) {
+                if (group == g) {
+                    count++;
+                }
+            }
+            int[] part = new int[count];
+            int k = 0;
+            for (int i = 0; i < px.length; i++) {
+                if (groups[i] == g) {
+                    part[k++] = px[i];
+                }
+            }
+            int[] shaded = shade(part, wool, built.mask.mains().get(built.groupNames.get(g)));
+            k = 0;
+            for (int i = 0; i < px.length; i++) {
+                if (groups[i] == g) {
+                    out[i] = shaded[k++];
+                }
+            }
+        }
+        return out;
     }
 
     /** The format's dye recolour "W": each dye shaded as its own wool (core/Shade.dye), at the area's depth. */

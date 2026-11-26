@@ -1,9 +1,11 @@
 {
   "regions": {
-    "cover": "#FF0000"
+    "cover": "#FF0000",
+    "cover/lining": "#00FF00"
   },
   "main": {
-    "cover": "#774E22"
+    "cover": "#774E22",
+    "cover/lining": "#C58439"
   },
   "dyes": {
     "cover": "brown"
