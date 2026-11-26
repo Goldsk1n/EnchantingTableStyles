@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${mod_version}",
+	"name": "${mod_name}",
+	"description": "Paint parts of vanilla blocks: other stones, metals and colours, in place.",
+	"authors": ["GoldskinMC"],
+	"license": "${mod_license}",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["${main_entry}"],
+		"client": ["${client_entry}"]
+	},
+	"depends": {
+		"fabricloader": ">=${fabric_loader}",
+		"minecraft": "${minecraft_range}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	}
+}

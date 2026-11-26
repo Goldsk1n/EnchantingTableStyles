@@ -1,0 +1,16 @@
+{
+  "regions": {
+    "cloth": "#FF0000",
+    "corners": "#00FFFF"
+  },
+  "materials": {
+    "corners": "diamond"
+  },
+  "main": {
+    "cloth": "#A22929",
+    "corners": "#C3FBF1"
+  },
+  "dyes": {
+    "cloth": "red"
+  }
+}

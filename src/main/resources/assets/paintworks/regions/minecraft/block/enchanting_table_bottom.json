@@ -1,0 +1,14 @@
+{
+  "regions": {
+    "obsidian": "#0000FF"
+  },
+  "materials": {
+    "obsidian": "obsidian"
+  },
+  "main": {
+    "obsidian": "#06030B"
+  },
+  "fill": {
+    "obsidian": "texture"
+  }
+}

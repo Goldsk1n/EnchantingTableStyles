@@ -1,0 +1,74 @@
+// Fabric nodes (versions/<minecraft>-fabric): Fabric Loom through loom-back-compat, which picks the remapping Loom for
+// obfuscated versions (1.21.x) and the plain one for 26.x. 26.3 carries the spike's port (blocks painted per face);
+// 1.21.1 builds the core and a stand-in entry point so far.
+plugins {
+	id("dev.kikugie.loom-back-compat")
+}
+
+fun prop(name: String) = property(name).toString()
+
+val modern = sc.current.parsed >= "26"
+version = "${prop("mod.version")}+${sc.current.version}-fabric"
+group = prop("mod.group")
+base.archivesName = prop("mod.id")
+java.toolchain.languageVersion = JavaLanguageVersion.of(prop("java").toInt())
+
+repositories {
+	maven("https://maven.parchmentmc.org") { name = "ParchmentMC" }
+}
+
+sourceSets.main {
+	java {
+		exclude("com/goldskinmc/paintworks/neoforge/**", "com/goldskinmc/paintworks/forge/**",
+			"com/goldskinmc/paintworks/core/PaintedQuads.java", "com/goldskinmc/paintworks/core/RenderSettings.java")
+		// The 26.x port and the stand-in for older versions
+		if (modern) exclude("com/goldskinmc/paintworks/fabric/legacy/**")
+		else exclude("com/goldskinmc/paintworks/fabric/modern/**")
+	}
+	resources {
+		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.mixins.json", "assets/**")
+	}
+}
+
+dependencies {
+	minecraft("com.mojang:minecraft:${prop("deps.minecraft")}")
+	if (!modern) {
+		mappings(loom.layered {
+			officialMojangMappings()
+			if (hasProperty("deps.parchment")) {
+				val (mc, ver) = prop("deps.parchment").split(':')
+				parchment("org.parchmentmc.data:parchment-$mc:$ver@zip")
+			}
+		})
+	}
+	modImplementation("net.fabricmc:fabric-loader:${prop("deps.fabric_loader")}")
+	modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric_api")}")
+
+	// The core's tests run on every node (each version's Java and libraries)
+	testImplementation(platform("org.junit:junit-bom:5.11.4"))
+	testImplementation("org.junit.jupiter:junit-jupiter")
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+	useJUnitPlatform()
+}
+
+tasks.processResources {
+	val pkg = if (modern) "modern" else "legacy"
+	val props = mapOf(
+		"mod_id" to prop("mod.id"), "mod_name" to prop("mod.name"), "mod_version" to version.toString(),
+		"mod_license" to prop("mod.license"), "minecraft_range" to prop("deps.minecraft_range"),
+		"fabric_loader" to prop("deps.fabric_loader"), "java" to prop("java"),
+		"main_entry" to "com.goldskinmc.paintworks.fabric.$pkg.PaintworksFabric",
+		"client_entry" to "com.goldskinmc.paintworks.fabric.$pkg.PaintworksFabricClient"
+	)
+	inputs.properties(props)
+	filesMatching("fabric.mod.json") { expand(props) }
+	dependsOn("stonecutterGenerate")
+}
+
+tasks.withType<JavaCompile>().configureEach {
+	options.encoding = "UTF-8"
+	options.release = prop("java").toInt()
+}

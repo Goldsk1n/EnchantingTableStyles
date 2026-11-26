@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goldskinmc.paintworks.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockItemMixin",
+    "LevelChunkMixin"
+  ],
+  "client": [
+    "EnchantTableRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

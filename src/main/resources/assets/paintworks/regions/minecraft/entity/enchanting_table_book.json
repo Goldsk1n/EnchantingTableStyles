@@ -1,0 +1,11 @@
+{
+  "regions": {
+    "cover": "#FF0000"
+  },
+  "main": {
+    "cover": "#774E22"
+  },
+  "dyes": {
+    "cover": "brown"
+  }
+}

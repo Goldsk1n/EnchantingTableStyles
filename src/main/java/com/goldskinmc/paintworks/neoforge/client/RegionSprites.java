@@ -1,0 +1,456 @@
+package com.goldskinmc.paintworks.neoforge.client;
+
+import com.goldskinmc.paintworks.neoforge.Paintworks;
+import com.goldskinmc.paintworks.core.Lift;
+import com.goldskinmc.paintworks.core.Paint;
+import com.goldskinmc.paintworks.core.Shade;
+import com.goldskinmc.paintworks.core.Spread;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.serialization.MapCodec;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.atlas.SpriteSource;
+import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Paint areas ({@code docs/regions-format.md}): an atlas source (type {@code paintworks:regions}, in the block atlas) that
+ * reads every mask under {@code assets/paintworks/regions/}, keeps it in {@link #library} for the Brush and the models, and
+ * adds each area's sprites: its own pixels ({@code stain}), lifted ({@code light}), and for an area with a material, every
+ * material's look, its colours taken from the material's own block texture. The texture is read from the active resource packs; a mask of another size is scaled to it.
+ */
+public final class RegionSprites implements SpriteSource {
+    private static final RegionSprites INSTANCE = new RegionSprites();
+    public static final MapCodec<RegionSprites> CODEC = MapCodec.unit(INSTANCE);
+    private static final FileToIdConverter MASKS = new FileToIdConverter("regions", ".json");
+    private static SpriteSourceType type;
+    private static volatile Map<ResourceLocation, Mask> library = Map.of();
+
+    /** One texture's areas: which area each pixel belongs to (-1 none), at the texture's own size. */
+    public record Mask(ResourceLocation texture, int width, int height, int[] area, List<String> names, int[] keys, Map<String, String> materials,
+            Map<String, Integer> mains, Map<String, String> dyes, Map<String, String> fills) {
+        /** The area at a pixel of the texture, or null. */
+        @Nullable
+        public String at(int x, int y) {
+            if (x < 0 || y < 0 || x >= width || y >= height) {
+                return null;
+            }
+            int i = area[y * width + x];
+            return i < 0 ? null : names.get(i);
+        }
+    }
+
+    private RegionSprites() {
+    }
+
+    public static void register(RegisterSpriteSourceTypesEvent event) {
+        type = event.register(Paintworks.id("regions"), CODEC);
+    }
+
+    @Nullable
+    public static Mask mask(ResourceLocation texture) {
+        return library.get(texture);
+    }
+
+    public static ResourceLocation spriteId(ResourceLocation texture, String area, String variant) {
+        return Paintworks.id("region/" + texture.getNamespace() + "/" + texture.getPath() + "/" + area + "/" + variant);
+    }
+
+    @Override
+    public void run(ResourceManager resources, Output output) {
+        Map<String, int[]> palettes = new HashMap<>();
+        for (String material : Paint.MATERIALS) {
+            int[] palette = readPalette(resources, material);
+            if (palette != null) {
+                palettes.put(material, palette);
+            }
+        }
+        Map<String, Shade.Wool> wools = new HashMap<>();
+        for (String dye : Paint.DYES) {
+            int[] wool = texturePixels(resources, "textures/block/" + dye + "_wool.png");
+            if (wool != null && wool.length > 0) {
+                wools.put(dye, Shade.wool(wool));
+            }
+        }
+        Map<ResourceLocation, Mask> masks = new HashMap<>();
+        int sprites = 0;
+        for (Map.Entry<ResourceLocation, Resource> entry : MASKS.listMatchingResources(resources).entrySet()) {
+            // paintworks:regions/minecraft/block/enchanting_table_top.json -> minecraft:block/enchanting_table_top
+            ResourceLocation id = MASKS.fileToId(entry.getKey());
+            String path = id.getPath();
+            int slash = path.indexOf('/');
+            if (slash < 0) {
+                continue;
+            }
+            ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(path.substring(0, slash), path.substring(slash + 1));
+            try {
+                Built built = build(resources, entry.getValue(), id, texture);
+                if (built == null) {
+                    continue;
+                }
+                masks.put(texture, built.mask);
+                for (int a = 0; a < built.mask.names().size(); a++) {
+                    String area = built.mask.names().get(a);
+                    int index = a;
+                    Integer expected = built.mask.mains().get(area);
+                    if (expected != null && !hasColour(built, index, expected)) {
+                        // A resource pack redrew this texture: leave its art as drawn rather than paint the wrong pixels
+                        Paintworks.LOGGER.warn("Paintworks: {} area {} skipped: its main tone #{} is not in the texture (a resource pack's art?)",
+                                texture, area, String.format("%06X", expected));
+                        continue;
+                    }
+                    sprites += add(output, texture, area, "stain", built, px -> px, index);
+                    // Any RGB from the Brush: the area's depth kept as brightness ratios to its main tone, tinted
+                    // The area's main tone across the whole block (the mask's "main"), or this texture's most common colour
+                    Integer blockMain = built.mask.mains().get(area);
+                    sprites += add(output, texture, area, "light", built, px -> depth(px, blockMain), index);
+                    if (!built.mask.materials().containsKey(area) && !built.mask.fills().containsKey(area)) {
+                        // A colourable area: the 16 dyes, each shaded as its own wool is, at the area's own depth;
+                        // the dye the area already is (the mask's "dyes") gives it as drawn
+                        String ownDye = built.mask.dyes().get(area);
+                        for (String dye : Paint.DYES) {
+                            Shade.Wool wool = wools.get(dye);
+                            if (wool != null) {
+                                sprites += add(output, texture, area, "dye_" + dye, built,
+                                        dye.equals(ownDye) ? px -> px : px -> shade(px, wool, blockMain), index);
+                            }
+                        }
+                    }
+                    if ("texture".equals(built.mask.fills().get(area))) {
+                        // A plain surface: each masonry block's own texture fills it; its own masonry gives it as drawn
+                        String own = built.mask.materials().get(area);
+                        int face = texture.getPath().endsWith("_bottom") ? 2 : texture.getPath().endsWith("_top") ? 1 : 0;
+                        for (String masonry : Paint.MASONRY) {
+                            if (masonry.equals(own)) {
+                                sprites += add(output, texture, area, masonry, built, px -> px, index);
+                                continue;
+                            }
+                            int[] fill = fillPixels(resources, MASONRY_TEXTURES.getOrDefault(masonry, new String[] {masonry, masonry, masonry})[face],
+                                    built.mask, index);
+                            if (fill != null) {
+                                sprites += add(output, texture, area, masonry, built, px -> {
+                                    int[] out = new int[px.length];
+                                    for (int i = 0; i < px.length; i++) {
+                                        out[i] = (px[i] & 0xFF000000) | (fill[i] & 0x00FFFFFF);
+                                    }
+                                    return out;
+                                }, index);
+                            }
+                        }
+                    } else if (built.mask.materials().containsKey(area)) {
+                        String own = built.mask.materials().get(area);
+                        for (Map.Entry<String, int[]> palette : palettes.entrySet()) {
+                            // The area's own material is its own pixels, exactly as drawn
+                            sprites += add(output, texture, area, palette.getKey(), built,
+                                    palette.getKey().equals(own) ? px -> px : px -> swap(px, palette.getValue()), index);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                Paintworks.LOGGER.warn("Paintworks: area mask {} skipped: {}", entry.getKey(), e.toString());
+            }
+        }
+        library = Map.copyOf(masks);
+        Paintworks.LOGGER.info("Paintworks: {} textures with paint areas, {} area sprites, {} material palettes from block textures", masks.size(), sprites, palettes.size());
+    }
+
+    /** True if any of the area's pixels is the colour (0xRRGGBB). */
+    private static boolean hasColour(Built built, int index, int rgb) {
+        int[] area = built.mask.area();
+        for (int i = 0; i < area.length; i++) {
+            if (area[i] == index && abgrToRgb(built.pixels[i]) == rgb) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The texture's pixels (first frame) and its mask, scaled to it. */
+    private record Built(Mask mask, int[] pixels) {
+    }
+
+    @Nullable
+    private static Built build(ResourceManager resources, Resource json, ResourceLocation id, ResourceLocation texture) throws Exception {
+        JsonObject root;
+        try (InputStreamReader in = new InputStreamReader(json.open(), StandardCharsets.UTF_8)) {
+            root = JsonParser.parseReader(in).getAsJsonObject();
+        }
+        Optional<Resource> textureFile = resources.getResource(texture.withPath(p -> "textures/" + p + ".png"));
+        Optional<Resource> maskFile = resources.getResource(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "regions/" + id.getPath() + ".png"));
+        if (textureFile.isEmpty() || maskFile.isEmpty()) {
+            Paintworks.LOGGER.warn("Paintworks: area mask for {} has no texture or no mask image", texture);
+            return null;
+        }
+        List<String> names = new ArrayList<>();
+        Map<Integer, Integer> byColour = new HashMap<>();
+        for (Map.Entry<String, com.google.gson.JsonElement> region : root.getAsJsonObject("regions").entrySet()) {
+            byColour.put(Paint.parseHex(region.getValue().getAsString()), names.size());
+            names.add(region.getKey());
+        }
+        Map<String, Integer> mains = new HashMap<>();
+        if (root.has("main")) {
+            root.getAsJsonObject("main").entrySet().forEach(e -> mains.put(e.getKey(), Paint.parseHex(e.getValue().getAsString())));
+        }
+        Map<String, String> fills = new HashMap<>();
+        if (root.has("fill")) {
+            root.getAsJsonObject("fill").entrySet().forEach(e -> fills.put(e.getKey(), e.getValue().getAsString()));
+        }
+        Map<String, String> dyes = new HashMap<>();
+        if (root.has("dyes")) {
+            root.getAsJsonObject("dyes").entrySet().forEach(e -> dyes.put(e.getKey(), e.getValue().getAsString()));
+        }
+        Map<String, String> materials = new HashMap<>();
+        if (root.has("materials")) {
+            root.getAsJsonObject("materials").entrySet().forEach(e -> materials.put(e.getKey(), e.getValue().getAsString()));
+        }
+        try (InputStream tin = textureFile.get().open(); NativeImage tex = NativeImage.read(tin);
+             InputStream min = maskFile.get().open(); NativeImage mask = NativeImage.read(min)) {
+            int w = tex.getWidth();
+            int h = Math.min(tex.getHeight(), w);
+            int mw = mask.getWidth();
+            int mh = Math.min(mask.getHeight(), mw);
+            int[] pixels = new int[w * h];
+            int[] area = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    pixels[y * w + x] = tex.getPixelRGBA(x, y);
+                    int m = mask.getPixelRGBA(x * mw / w, y * mh / h);
+                    int rgb = ((m & 0xFF) << 16) | (m & 0xFF00) | ((m >> 16) & 0xFF);
+                    area[y * w + x] = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
+                }
+            }
+            int[] keys = names.stream().mapToInt(Paint::areaKey).toArray();
+            return new Built(new Mask(texture, w, h, area, List.copyOf(names), keys, Map.copyOf(materials), Map.copyOf(mains), Map.copyOf(dyes), Map.copyOf(fills)), pixels);
+        }
+    }
+
+    /** Adds one area sprite: the area's pixels through {@code transform}, everything else transparent. */
+    private static int add(Output output, ResourceLocation texture, String area, String variant, Built built,
+            java.util.function.UnaryOperator<int[]> transform, int index) {
+        Mask mask = built.mask;
+        int n = 0;
+        for (int i : mask.area()) {
+            if (i == index) {
+                n++;
+            }
+        }
+        if (n == 0) {
+            return 0;
+        }
+        int[] inArea = new int[n];
+        int k = 0;
+        for (int i = 0; i < mask.area().length; i++) {
+            if (mask.area()[i] == index) {
+                inArea[k++] = built.pixels[i];
+            }
+        }
+        int[] out = transform.apply(inArea);
+        ResourceLocation id = spriteId(texture, area, variant);
+        output.add(id, loader -> {
+            NativeImage image = new NativeImage(mask.width(), mask.height(), true);
+            int j = 0;
+            for (int i = 0; i < mask.area().length; i++) {
+                image.setPixelRGBA(i % mask.width(), i / mask.width(), mask.area()[i] == index ? out[j++] : 0);
+            }
+            return new SpriteContents(id, new FrameSize(mask.width(), mask.height()), image, ResourceMetadata.EMPTY);
+        });
+        return 1;
+    }
+
+    /**
+     * The format's material swap, tone by tone: the area's distinct colours, darkest first, each become the target block's
+     * colour at the same place in its own range (the darkest to the darkest, the lightest to the lightest), so the drawing
+     * stays as it is and only the ramp changes, as a pixel artist recolours.
+     */
+    static int[] swap(int[] px, int[] palette) {
+        java.util.List<Integer> tones = java.util.Arrays.stream(px).map(p -> p | 0xFF000000).distinct().boxed()
+                .sorted(java.util.Comparator.comparingDouble(RegionSprites::luma)).toList();
+        Integer[] target = java.util.Arrays.stream(palette).boxed().toArray(Integer[]::new);
+        java.util.Arrays.sort(target, java.util.Comparator.comparingDouble(RegionSprites::luma));
+        java.util.Map<Integer, Integer> map = new java.util.HashMap<>();
+        for (int i = 0; i < tones.size(); i++) {
+            int j = tones.size() == 1 ? target.length - 1 : (int) Math.round(i * (target.length - 1) / (double) (tones.size() - 1));
+            map.put(tones.get(i), target[j]);
+        }
+        // S2: the colours given, spread to the area's own brightness span where narrower (core/Spread)
+        int[] given = map.values().stream().distinct().map(RegionSprites::abgrToRgb)
+                .sorted(java.util.Comparator.comparingDouble(Spread::luma)).mapToInt(Integer::intValue).toArray();
+        double span = luma(tones.get(tones.size() - 1)) - luma(tones.get(0));
+        int[] spread = Spread.spread(given, span);
+        java.util.Map<Integer, Integer> to = new java.util.HashMap<>();
+        for (int i = 0; i < given.length; i++) {
+            to.put(given[i], spread[i]);
+        }
+        map.replaceAll((tone, colour) -> rgbToAbgr(to.get(abgrToRgb(colour)), 0xFF000000));
+        int[] out = new int[px.length];
+        for (int i = 0; i < px.length; i++) {
+            out[i] = (px[i] & 0xFF000000) | (map.get(px[i] | 0xFF000000) & 0x00FFFFFF);
+        }
+        return out;
+    }
+
+    private static double luma(int abgr) {
+        return 0.299 * (abgr & 0xFF) + 0.587 * ((abgr >> 8) & 0xFF) + 0.114 * ((abgr >> 16) & 0xFF);
+    }
+
+    /** The area's most common colour (0xRRGGBB): its main tone. */
+    static int mainTone(int[] px) {
+        Map<Integer, Integer> count = new HashMap<>();
+        for (int p : px) {
+            count.merge(abgrToRgb(p), 1, Integer::sum);
+        }
+        return count.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+    }
+
+    static int abgrToRgb(int abgr) {
+        return ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF);
+    }
+
+    static int rgbToAbgr(int rgb, int alphaFrom) {
+        return (alphaFrom & 0xFF000000) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+    }
+
+    /** The format's dye recolour "W": each dye shaded as its own wool (core/Shade.dye), at the area's depth. */
+    static int[] shade(int[] px, Shade.Wool wool, @Nullable Integer blockMain) {
+        int main = blockMain != null ? blockMain : mainTone(px);
+        int[] rgb = java.util.Arrays.stream(px).map(RegionSprites::abgrToRgb).toArray();
+        double lift = Shade.headroom(rgb, main, wool);
+        int[] out = new int[px.length];
+        for (int i = 0; i < px.length; i++) {
+            out[i] = rgbToAbgr(Shade.dye(rgb[i], main, wool, lift), px[i]);
+        }
+        return out;
+    }
+
+    /** A texture's opaque pixels (first frame) as 0xRRGGBB, or null. */
+    @Nullable
+    private static int[] texturePixels(ResourceManager resources, String path) {
+        Optional<Resource> file = resources.getResource(ResourceLocation.withDefaultNamespace(path));
+        if (file.isEmpty()) {
+            return null;
+        }
+        try (InputStream in = file.get().open(); NativeImage image = NativeImage.read(in)) {
+            int w = image.getWidth();
+            int h = Math.min(image.getHeight(), w);
+            int[] px = new int[w * h];
+            int n = 0;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int p = image.getPixelRGBA(x, y);
+                    if (((p >>> 24) & 0xFF) >= 128) {
+                        px[n++] = abgrToRgb(p);
+                    }
+                }
+            }
+            return java.util.Arrays.copyOf(px, n);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The RGB fallback's base: each pixel grey at its brightness over the main tone's (the main tone white), so a tint keeps the depth. */
+    static int[] depth(int[] px, @Nullable Integer blockMain) {
+        double main = luma(rgbToAbgr(blockMain != null ? blockMain : mainTone(px), 0));
+        int[] out = new int[px.length];
+        for (int i = 0; i < px.length; i++) {
+            int v = (int) Math.round(Math.clamp(main <= 0 ? 255 : 255 * luma(px[i]) / main, 0, 255));
+            out[i] = (px[i] & 0xFF000000) | (v << 16) | (v << 8) | v;
+        }
+        return out;
+    }
+
+    /** Masonry blocks whose side, top and bottom textures are not all named after the block (the format file's table). */
+    static final Map<String, String[]> MASONRY_TEXTURES = Map.of(
+            "deepslate", new String[] {"deepslate", "deepslate_top", "deepslate_top"},
+            "sandstone", new String[] {"sandstone", "sandstone_top", "sandstone_bottom"},
+            "red_sandstone", new String[] {"red_sandstone", "red_sandstone_top", "red_sandstone_bottom"},
+            "basalt", new String[] {"basalt_side", "basalt_top", "basalt_top"},
+            "blackstone", new String[] {"blackstone", "blackstone_top", "blackstone_top"},
+            "quartz_block", new String[] {"quartz_block_side", "quartz_block_top", "quartz_block_bottom"});
+
+    /**
+     * A masonry texture's pixels (ABGR, first frame) at an area's pixels, in the order {@link #add} lists them: pixel (x, y)
+     * of the mask's w x h takes the texture's (x * mw / w, y * mh / h). Null if the texture is missing.
+     */
+    @Nullable
+    private static int[] fillPixels(ResourceManager resources, String block, Mask mask, int index) {
+        Optional<Resource> file = resources.getResource(ResourceLocation.withDefaultNamespace("textures/block/" + block + ".png"));
+        if (file.isEmpty()) {
+            return null;
+        }
+        try (InputStream in = file.get().open(); NativeImage image = NativeImage.read(in)) {
+            int mw = image.getWidth();
+            int mh = Math.min(image.getHeight(), mw);
+            int[] area = mask.area();
+            int n = 0;
+            for (int i : area) {
+                if (i == index) {
+                    n++;
+                }
+            }
+            int[] out = new int[n];
+            int k = 0;
+            for (int i = 0; i < area.length; i++) {
+                if (area[i] == index) {
+                    int x = i % mask.width();
+                    int y = i / mask.width();
+                    out[k++] = image.getPixelRGBA(x * mw / mask.width(), y * mh / mask.height());
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Each material's block texture, its colours' source (the format file's table). */
+    static final Map<String, String> MATERIAL_BLOCKS = Map.of("amethyst", "amethyst_block", "copper", "copper_block", "diamond", "diamond_block",
+            "emerald", "emerald_block", "gold", "gold_block", "iron", "iron_block", "lapis", "lapis_block", "netherite", "netherite_block",
+            "quartz", "quartz_block_side", "redstone", "redstone_block");
+
+    /** A material's palette: the distinct opaque colours of its block texture (first frame), sorted later by luma. */
+    @Nullable
+    private static int[] readPalette(ResourceManager resources, String material) {
+        Optional<Resource> file = resources.getResource(ResourceLocation.withDefaultNamespace("textures/block/" + MATERIAL_BLOCKS.get(material) + ".png"));
+        if (file.isEmpty()) {
+            return null;
+        }
+        try (InputStream in = file.get().open(); NativeImage image = NativeImage.read(in)) {
+            java.util.Set<Integer> colours = new java.util.LinkedHashSet<>();
+            int w = image.getWidth();
+            int h = Math.min(image.getHeight(), w);
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int p = image.getPixelRGBA(x, y);
+                    if (((p >>> 24) & 0xFF) >= 128) {
+                        colours.add(p | 0xFF000000);
+                    }
+                }
+            }
+            return colours.stream().mapToInt(Integer::intValue).toArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public SpriteSourceType type() {
+        return type;
+    }
+}

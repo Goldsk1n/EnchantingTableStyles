@@ -1,0 +1,22 @@
+{
+  "regions": {
+    "cloth": "#FF0000",
+    "corners": "#00FFFF",
+    "obsidian": "#0000FF"
+  },
+  "materials": {
+    "corners": "diamond",
+    "obsidian": "obsidian"
+  },
+  "main": {
+    "cloth": "#A22929",
+    "corners": "#C3FBF1",
+    "obsidian": "#06030B"
+  },
+  "dyes": {
+    "cloth": "red"
+  },
+  "fill": {
+    "obsidian": "texture"
+  }
+}
