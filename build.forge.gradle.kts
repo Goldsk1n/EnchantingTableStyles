@@ -1,5 +1,5 @@
-// Forge nodes (versions/<minecraft>-forge): ModDevGradle's legacy Forge plugin. 1.20.1 only builds the core and a stand-in
-// entry point so far; the port of the rendering layer comes next (docs/compat-and-reach.md).
+// Forge nodes (versions/<minecraft>-forge): ModDevGradle's legacy Forge plugin. 1.20.1 carries the mod's Forge layer
+// (package forge), with its own mixins (paintworks.forge.mixins.json, refmap made by Mixin's annotation processor).
 plugins {
 	`java-library`
 	id("net.neoforged.moddev.legacyforge")
@@ -19,11 +19,10 @@ repositories {
 
 sourceSets.main {
 	java {
-		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/neoforge/**",
-			"com/goldskinmc/paintworks/core/PaintedQuads.java", "com/goldskinmc/paintworks/core/RenderSettings.java")
+		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/neoforge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "paintworks.mixins.json", "assets/**")
+		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "paintworks.mixins.json")
 	}
 }
 
@@ -53,6 +52,7 @@ legacyForge {
 }
 
 dependencies {
+	annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
 	// The core's tests run on every node (each version's Java and libraries)
 	testImplementation(platform("org.junit:junit-bom:5.11.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
@@ -61,6 +61,15 @@ dependencies {
 
 tasks.test {
 	useJUnitPlatform()
+}
+
+mixin {
+	add(sourceSets.main.get(), "paintworks.refmap.json")
+	config("paintworks.forge.mixins.json")
+}
+
+tasks.jar {
+	manifest.attributes("MixinConfigs" to "paintworks.forge.mixins.json")
 }
 
 tasks.processResources {

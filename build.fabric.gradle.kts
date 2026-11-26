@@ -26,7 +26,7 @@ sourceSets.main {
 		else exclude("com/goldskinmc/paintworks/fabric/modern/**")
 	}
 	resources {
-		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.mixins.json", "assets/**")
+		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.mixins.json", "paintworks.forge.mixins.json", "assets/**")
 	}
 }
 

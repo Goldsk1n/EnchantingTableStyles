@@ -25,7 +25,7 @@ sourceSets.main {
 		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/forge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta")
+		exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "paintworks.forge.mixins.json")
 	}
 }
 
