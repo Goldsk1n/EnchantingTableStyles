@@ -33,4 +33,4 @@ stonecutter {
 	}
 }
 
-rootProject.name = "paintworks"
+rootProject.name = "enchantingtablestyles"

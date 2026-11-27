@@ -8,7 +8,8 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "GoldskinMC"
 description = '''
-Paint parts of vanilla blocks: other stones, metals and colours, in place.
+Style the vanilla enchanting table in survival: its cloth and book cover in any dye, its corners in another
+material, its base in another stone. It stays the vanilla table.
 '''
 
 [[dependencies.${mod_id}]]

@@ -22,10 +22,10 @@ repositories {
 // Code for the other loaders, and the stand-ins other nodes use, stays out of this build
 sourceSets.main {
 	java {
-		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/forge/**")
+		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/forge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "paintworks.forge.mixins.json", "paintworks.fabric.mixins.json")
+		exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "enchantingtablestyles.forge.mixins.json", "enchantingtablestyles.fabric.mixins.json")
 	}
 }
 

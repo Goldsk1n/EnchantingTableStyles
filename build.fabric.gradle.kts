@@ -19,16 +19,16 @@ repositories {
 
 sourceSets.main {
 	java {
-		exclude("com/goldskinmc/paintworks/neoforge/**", "com/goldskinmc/paintworks/forge/**")
+		exclude("com/goldskinmc/enchantingtablestyles/neoforge/**", "com/goldskinmc/enchantingtablestyles/forge/**")
 		// The 26.x port (BlockStateModel; the core's quad painting is for the older model classes) and the 1.21.x layer
-		if (modern) exclude("com/goldskinmc/paintworks/fabric/legacy/**", "com/goldskinmc/paintworks/common/**",
-			"com/goldskinmc/paintworks/core/PaintedQuads.java", "com/goldskinmc/paintworks/core/RenderSettings.java")
-		else exclude("com/goldskinmc/paintworks/fabric/modern/**")
+		if (modern) exclude("com/goldskinmc/enchantingtablestyles/fabric/legacy/**", "com/goldskinmc/enchantingtablestyles/common/**",
+			"com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java", "com/goldskinmc/enchantingtablestyles/core/RenderSettings.java")
+		else exclude("com/goldskinmc/enchantingtablestyles/fabric/modern/**")
 	}
 	resources {
-		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "paintworks.forge.mixins.json")
+		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "enchantingtablestyles.forge.mixins.json")
 		// The 26.x probe has no areas, items or atlas sources yet
-		if (modern) exclude("assets/**", "paintworks.mixins.json", "paintworks.fabric.mixins.json")
+		if (modern) exclude("assets/**", "enchantingtablestyles.mixins.json", "enchantingtablestyles.fabric.mixins.json")
 	}
 }
 
@@ -62,15 +62,15 @@ tasks.processResources {
 		"mod_id" to prop("mod.id"), "mod_name" to prop("mod.name"), "mod_version" to version.toString(),
 		"mod_license" to prop("mod.license"), "minecraft_range" to prop("deps.minecraft_range"),
 		"fabric_loader" to prop("deps.fabric_loader"), "java" to prop("java"),
-		"main_entry" to "com.goldskinmc.paintworks.fabric.$pkg.PaintworksFabric",
-		"client_entry" to if (modern) "com.goldskinmc.paintworks.fabric.modern.PaintworksFabricClient"
-			else "com.goldskinmc.paintworks.fabric.legacy.client.PaintworksFabricClient"
+		"main_entry" to "com.goldskinmc.enchantingtablestyles.fabric.$pkg.EnchantingTableStylesFabric",
+		"client_entry" to if (modern) "com.goldskinmc.enchantingtablestyles.fabric.modern.EnchantingTableStylesFabricClient"
+			else "com.goldskinmc.enchantingtablestyles.fabric.legacy.client.EnchantingTableStylesFabricClient"
 	)
 	inputs.properties(props)
 	filesMatching("fabric.mod.json") {
 		expand(props)
 		// The 26.x probe has no mixins yet (the template stays valid JSON for Loom, which reads it for the refmap)
-		if (modern) filter { line -> if (line.contains("paintworks.fabric.mixins.json")) "" else line }
+		if (modern) filter { line -> if (line.contains("enchantingtablestyles.fabric.mixins.json")) "" else line }
 	}
 	dependsOn("stonecutterGenerate")
 }

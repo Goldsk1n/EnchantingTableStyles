@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goldskinmc.enchantingtablestyles.forge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "enchantingtablestyles.refmap.json",
+  "mixins": [],
+  "client": [
+    "SpriteSourcesInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -11,7 +11,7 @@
 		"main": ["${main_entry}"],
 		"client": ["${client_entry}"]
 	},
-	"mixins": ["paintworks.mixins.json", "paintworks.fabric.mixins.json"],
+	"mixins": ["enchantingtablestyles.mixins.json", "enchantingtablestyles.fabric.mixins.json"],
 	"depends": {
 		"fabricloader": ">=${fabric_loader}",
 		"minecraft": "${minecraft_range}",

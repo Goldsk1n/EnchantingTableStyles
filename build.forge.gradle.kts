@@ -1,6 +1,6 @@
 // Forge nodes (versions/<minecraft>-forge): ModDevGradle's legacy Forge plugin. 1.20.1 carries the shared code (common)
-// and the mod's Forge layer (package forge). Mixins: the shared ones (paintworks.mixins.json) and Forge's own
-// (paintworks.forge.mixins.json), one refmap made by Mixin's annotation processor for both.
+// and the mod's Forge layer (package forge). Mixins: the shared ones (enchantingtablestyles.mixins.json) and Forge's own
+// (enchantingtablestyles.forge.mixins.json), one refmap made by Mixin's annotation processor for both.
 plugins {
 	`java-library`
 	id("net.neoforged.moddev.legacyforge")
@@ -20,10 +20,10 @@ repositories {
 
 sourceSets.main {
 	java {
-		exclude("com/goldskinmc/paintworks/fabric/**", "com/goldskinmc/paintworks/neoforge/**")
+		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/neoforge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "paintworks.fabric.mixins.json")
+		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "enchantingtablestyles.fabric.mixins.json")
 	}
 }
 
@@ -66,13 +66,13 @@ tasks.test {
 }
 
 mixin {
-	add(sourceSets.main.get(), "paintworks.refmap.json")
-	config("paintworks.mixins.json")
-	config("paintworks.forge.mixins.json")
+	add(sourceSets.main.get(), "enchantingtablestyles.refmap.json")
+	config("enchantingtablestyles.mixins.json")
+	config("enchantingtablestyles.forge.mixins.json")
 }
 
 tasks.jar {
-	manifest.attributes("MixinConfigs" to "paintworks.mixins.json,paintworks.forge.mixins.json")
+	manifest.attributes("MixinConfigs" to "enchantingtablestyles.mixins.json,enchantingtablestyles.forge.mixins.json")
 }
 
 tasks.processResources {
@@ -84,8 +84,8 @@ tasks.processResources {
 	inputs.properties(props)
 	filesMatching("META-INF/mods.toml") { expand(props) }
 	// The shared mixin config names Forge's refmap here only (the other loaders need none)
-	filesMatching("paintworks.mixins.json") {
-		filter { line -> if (line.contains("\"compatibilityLevel\"")) "$line\n  \"refmap\": \"paintworks.refmap.json\"," else line }
+	filesMatching("enchantingtablestyles.mixins.json") {
+		filter { line -> if (line.contains("\"compatibilityLevel\"")) "$line\n  \"refmap\": \"enchantingtablestyles.refmap.json\"," else line }
 	}
 	dependsOn("stonecutterGenerate")
 }
