@@ -1,6 +1,7 @@
 package com.goldskinmc.paintworks.common;
 
 import com.goldskinmc.paintworks.core.Dyeable;
+import com.goldskinmc.paintworks.core.Leather;
 import com.goldskinmc.paintworks.core.MaterialParts;
 import com.goldskinmc.paintworks.core.Paint;
 import java.util.List;
@@ -101,6 +102,18 @@ public final class DyeParts {
         return InteractionResult.CONSUME;
     }
 
+    /** A book's own colour, as vanilla stores a dyed item's (Scholar and Colorful Books dye books so), or null. */
+    @Nullable
+    static Integer bookColour(ItemStack book) {
+        //? if >=1.21 {
+        net.minecraft.world.item.component.DyedItemColor colour = book.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+        return colour == null ? null : colour.rgb() & 0xFFFFFF;
+        //?} else {
+        /*net.minecraft.nbt.CompoundTag display = book.getTagElement("display");
+        return display != null && display.contains("color", 99) ? display.getInt("color") & 0xFFFFFF : null;
+        *///?}
+    }
+
     /** The tooltip hint on a block item whose block has parts (the enchanting table), or null. */
     @Nullable
     public static net.minecraft.network.chat.Component hint(ItemStack stack) {
@@ -132,14 +145,24 @@ public final class DyeParts {
     /**
      * Crafting: one block item with a part and one item that changes it give that item changed, its other paint kept (a
      * deepslate table stays deepslate): a dye on its dyeable part (the cloth), a material's item on its material part (the
-     * corners), a stone block on its base. Null when the grid holds anything else or nothing would change.
+     * corners), a stone block on its base, a book and a dye (or a dyed book alone) on the enchanting table's book cover.
+     * Null when the grid holds anything else or nothing would change.
      */
     @Nullable
     public static ItemStack craft(List<ItemStack> grid) {
         ItemStack block = null;
         ItemStack changer = null;
+        ItemStack book = null;
         for (ItemStack stack : grid) {
             if (stack.isEmpty()) {
+                continue;
+            }
+            if (stack.is(net.minecraft.world.item.Items.BOOK)) {
+                // A book stands for the table's book: with a dye, or dyed itself (Scholar, Colorful Books), it dyes the cover
+                if (book != null) {
+                    return null;
+                }
+                book = stack;
                 continue;
             }
             boolean isChanger = dyeOf(stack) != null || materialOf(stack) != null || stoneOf(stack) != null;
@@ -154,14 +177,33 @@ public final class DyeParts {
                 return null;
             }
         }
-        if (block == null || changer == null || !(block.getItem() instanceof BlockItem item)) {
+        if (block == null || !(block.getItem() instanceof BlockItem item)) {
             return null;
         }
         ItemPaint paint = ItemPaint.get(block);
         int[] now = paint == null ? null : paint.array();
         int[] next;
-        String dye = dyeOf(changer);
-        if (dye != null) {
+        if (book != null) {
+            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(item.getBlock());
+            if (!blockId.getNamespace().equals("minecraft") || !blockId.getPath().equals(Dyeable.BOOK_COVER.block())) {
+                return null;
+            }
+            Integer bookColour = bookColour(book);
+            String coverDye;
+            if (changer != null) {
+                // A plain book and a dye; a dyed book with a dye as well is not a recipe
+                coverDye = bookColour == null ? dyeOf(changer) : null;
+            } else {
+                coverDye = bookColour == null ? null : Leather.nearestDye(bookColour);
+            }
+            if (coverDye == null) {
+                return null;
+            }
+            next = Dyeable.dyed(now, Dyeable.BOOK_COVER, coverDye);
+        } else if (changer == null) {
+            return null;
+        } else if (dyeOf(changer) != null) {
+            String dye = dyeOf(changer);
             Dyeable.Part part = partOf(item.getBlock());
             if (part == null) {
                 return null;

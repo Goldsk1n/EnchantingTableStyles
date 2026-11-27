@@ -16,6 +16,25 @@ public final class Leather {
     private Leather() {
     }
 
+    /**
+     * The dye whose leather colour is nearest a colour as the eye sees it (OKLab distance): a book dyed by Scholar or
+     * Colorful Books, which mix dyes as leather armour does, gives the cover the dye it comes closest to.
+     */
+    public static String nearestDye(int rgb) {
+        double[] c = OkLab.lab(rgb);
+        String best = Paint.DYES.get(0);
+        double bestDistance = Double.MAX_VALUE;
+        for (int i = 0; i < DIFFUSE.length; i++) {
+            double[] d = OkLab.lab(DIFFUSE[i]);
+            double distance = (c[0] - d[0]) * (c[0] - d[0]) + (c[1] - d[1]) * (c[1] - d[1]) + (c[2] - d[2]) * (c[2] - d[2]);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = Paint.DYES.get(i);
+            }
+        }
+        return best;
+    }
+
     /** Worn leather's colour in a dye: the most common of the grey leather pixels (0xRRGGBB) multiplied by the dye. */
     public static int main(int[] greyLeather, String dye) {
         int c = DIFFUSE[Paint.DYES.indexOf(dye)];

@@ -50,4 +50,14 @@ class LeatherTest {
     void leatherMainIsTheTintedMostCommonGrey() {
         assertEquals(0x694328, Leather.main(new int[] {0xCECECE, 0xCECECE, 0x808080}, "brown"));
     }
+
+    @Test
+    void nearestDyeOfABookColour() {
+        assertEquals("blue", Leather.nearestDye(0x3C44AA));
+        assertEquals("red", Leather.nearestDye(0xB02E26));
+        assertEquals("red", Leather.nearestDye(0xA83030));
+        assertEquals("white", Leather.nearestDye(0xFFFFFF));
+        assertEquals("black", Leather.nearestDye(0x101010));
+        assertEquals("light_blue", Leather.nearestDye(0x40B0E0));
+    }
 }
