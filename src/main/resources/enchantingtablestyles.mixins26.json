@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goldskinmc.enchantingtablestyles.common.mixin26",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+  ],
+  "client": [
+    "ItemModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

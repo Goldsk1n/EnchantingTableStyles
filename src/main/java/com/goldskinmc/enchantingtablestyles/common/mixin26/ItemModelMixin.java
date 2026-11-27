@@ -1,4 +1,4 @@
-package com.goldskinmc.enchantingtablestyles.fabric.modern.mixin;
+package com.goldskinmc.enchantingtablestyles.common.mixin26;
 
 import com.goldskinmc.enchantingtablestyles.common.ItemPaint;
 import com.goldskinmc.enchantingtablestyles.common.client.Areas;

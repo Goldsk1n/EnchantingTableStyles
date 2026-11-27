@@ -21,10 +21,11 @@ repositories {
 
 sourceSets.main {
 	java {
-		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/neoforge/**")
+		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/neoforge/**",
+			"com/goldskinmc/enchantingtablestyles/common/mixin26/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "enchantingtablestyles.fabric.mixins.json", "enchantingtablestyles.fabric26.mixins.json",
+		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "enchantingtablestyles.fabric.mixins.json", "enchantingtablestyles.fabric26.mixins.json", "enchantingtablestyles.mixins26.json",
 			"assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
 	}
 }

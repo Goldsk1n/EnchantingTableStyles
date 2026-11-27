@@ -1,13 +1,18 @@
 package com.goldskinmc.enchantingtablestyles.neoforge;
 
 import com.goldskinmc.enchantingtablestyles.common.Ids;
+//? if <26
 import com.goldskinmc.enchantingtablestyles.common.PaintCommands;
 import com.goldskinmc.enchantingtablestyles.common.PaintServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+//? if >=26 {
+/*import net.minecraft.util.TriState;
+*///?} else {
 import net.neoforged.neoforge.common.util.TriState;
+//?}
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -71,8 +76,10 @@ public final class ServerEvents {
 
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
+        //? if <26 {
         if (com.goldskinmc.enchantingtablestyles.common.Ids.DEV_TOOLS) {
             PaintCommands.register(event.getDispatcher());
         }
+        //?}
     }
 }

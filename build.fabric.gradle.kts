@@ -32,13 +32,14 @@ sourceSets.main {
 			"com/goldskinmc/enchantingtablestyles/common/client/LiftedSprites.java", "com/goldskinmc/enchantingtablestyles/common/client/WrappedModel.java",
 			"com/goldskinmc/enchantingtablestyles/common/compat/**",
 			"com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java", "com/goldskinmc/enchantingtablestyles/core/RenderSettings.java")
-		else exclude("com/goldskinmc/enchantingtablestyles/fabric/modern/**")
+		else exclude("com/goldskinmc/enchantingtablestyles/fabric/modern/**", "com/goldskinmc/enchantingtablestyles/common/mixin26/**")
 	}
 	resources {
 		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "enchantingtablestyles.forge.mixins.json")
 		// Each Minecraft's own Fabric mixins, and the book's mask where its texture is (26.x moved it into entity/enchantment/)
 		if (modern) exclude("enchantingtablestyles.fabric.mixins.json", "assets/enchantingtablestyles/regions/minecraft/entity/enchanting_table_book.*")
-		else exclude("enchantingtablestyles.fabric26.mixins.json", "assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
+		else exclude("enchantingtablestyles.fabric26.mixins.json", "enchantingtablestyles.mixins26.json",
+			"assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
 	}
 }
 
@@ -95,7 +96,8 @@ tasks.processResources {
 		expand(props)
 		// The 26.x probe has no mixins yet (the template stays valid JSON for Loom, which reads it for the refmap)
 		// 26.x: its own Fabric mixins, no viewers' plugins yet
-		if (modern) filter { line -> if (line.contains("compat.")) "" else line.replace("enchantingtablestyles.fabric.mixins.json", "enchantingtablestyles.fabric26.mixins.json") }
+		if (modern) filter { line -> if (line.contains("compat.")) "" else line.replace("\"enchantingtablestyles.fabric.mixins.json\"",
+			"\"enchantingtablestyles.fabric26.mixins.json\", \"enchantingtablestyles.mixins26.json\"") }
 	}
 	// 26.x builds no light stain (a developer's tool): its atlas source type is not registered there
 	if (modern) filesMatching("assets/minecraft/atlases/blocks.json") { filter { line -> line.replace(",{\"type\":\"enchantingtablestyles:lifted\"}", "") } }

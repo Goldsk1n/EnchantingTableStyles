@@ -1,10 +1,15 @@
-// NeoForge nodes (versions/<minecraft>-neoforge): ModDevGradle. The main version, 1.21.1, carries every feature.
+// NeoForge nodes (versions/<minecraft>-neoforge): ModDevGradle. The main version, 1.21.1, carries every feature; 26.x the
+// release without the developer's tools and the viewers' plugins, as Fabric 26.x.
 plugins {
 	`java-library`
 	id("net.neoforged.moddev")
 }
 
 fun prop(name: String) = property(name).toString()
+
+val modern = sc.current.parsed >= "26"
+// 26.x renamed ResourceLocation to Identifier (the source is written for 1.21.1)
+sc.replacements.string(modern) { replace("ResourceLocation", "Identifier") }
 
 version = "${prop("mod.version")}+${sc.current.version}-neoforge"
 group = prop("mod.group")
@@ -23,10 +28,24 @@ repositories {
 sourceSets.main {
 	java {
 		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/forge/**")
+		// 26.x: the shared code without the developer's tools, the pre-26 model wrappers and quad painting, the viewers'
+		// plugins (as Fabric 26.x); before 26.x, the 26.x mixins
+		if (modern) exclude("com/goldskinmc/enchantingtablestyles/common/BrushItem.java", "com/goldskinmc/enchantingtablestyles/common/ScraperItem.java",
+			"com/goldskinmc/enchantingtablestyles/common/PaintCommands.java", "com/goldskinmc/enchantingtablestyles/common/client/ClientBrush.java",
+			"com/goldskinmc/enchantingtablestyles/common/client/LiftedSprites.java", "com/goldskinmc/enchantingtablestyles/common/client/WrappedModel.java",
+			"com/goldskinmc/enchantingtablestyles/common/compat/**", "com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java",
+			"com/goldskinmc/enchantingtablestyles/core/RenderSettings.java", "com/goldskinmc/enchantingtablestyles/neoforge/client/PaintedBlockModel.java",
+			"com/goldskinmc/enchantingtablestyles/neoforge/client/PaintedItemModel.java", "com/goldskinmc/enchantingtablestyles/neoforge/client/OverlayPaint.java",
+			"com/goldskinmc/enchantingtablestyles/neoforge/client/ClientEvents.java")
+		else exclude("com/goldskinmc/enchantingtablestyles/common/mixin26/**", "com/goldskinmc/enchantingtablestyles/neoforge/client/PaintedBlockStateModel.java",
+			"com/goldskinmc/enchantingtablestyles/neoforge/client/ModernClientEvents.java")
 	}
 	resources {
 		exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "enchantingtablestyles.forge.mixins.json", "enchantingtablestyles.fabric.mixins.json",
-			"enchantingtablestyles.fabric26.mixins.json", "assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
+			"enchantingtablestyles.fabric26.mixins.json")
+		// The book's mask where its texture is (26.x moved it into entity/enchantment/), and the 26.x mixins on 26.x only
+		if (modern) exclude("assets/enchantingtablestyles/regions/minecraft/entity/enchanting_table_book.*")
+		else exclude("assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**", "enchantingtablestyles.mixins26.json")
 	}
 }
 
@@ -62,13 +81,15 @@ neoForge {
 dependencies {
 	// Recipe viewers (optional): their plugin APIs for neoforge/compat, which show the part recipe. Dev runs load one with
 	// -Pdev_jei=true or -Pdev_emi=true; never shipped
-	compileOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
-	compileOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
-	if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
-		runtimeOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
-	}
-	if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) {
-		runtimeOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
+	if (!modern) {
+		compileOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
+		compileOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
+		if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+			runtimeOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
+		}
+		if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) {
+			runtimeOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
+		}
 	}
 	testImplementation(platform("org.junit:junit-bom:5.11.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
@@ -86,7 +107,13 @@ tasks.processResources {
 		"neoforge_range" to prop("deps.neoforge_range")
 	)
 	inputs.properties(props)
-	filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
+	filesMatching("META-INF/neoforge.mods.toml") {
+		expand(props)
+		// 26.x: the shared 26.x mixins too
+		if (modern) filter { line -> if (line.startsWith("config = ")) "$line\n\n[[mixins]]\nconfig = \"enchantingtablestyles.mixins26.json\"" else line }
+	}
+	// 26.x builds no light stain (a developer's tool): its atlas source type is not registered there
+	if (modern) filesMatching("assets/minecraft/atlases/blocks.json") { filter { line -> line.replace(",{\"type\":\"enchantingtablestyles:lifted\"}", "") } }
 	dependsOn("stonecutterGenerate")
 }
 

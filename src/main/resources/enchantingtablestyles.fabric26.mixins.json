@@ -7,8 +7,7 @@
     "PlayerChunkSenderMixin"
   ],
   "client": [
-    "SpriteSourcesAccessor",
-    "ItemModelMixin"
+    "SpriteSourcesAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
