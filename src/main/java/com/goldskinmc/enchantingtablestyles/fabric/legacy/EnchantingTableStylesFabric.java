@@ -11,6 +11,7 @@ import com.goldskinmc.enchantingtablestyles.common.PaintServer;
 import com.goldskinmc.enchantingtablestyles.common.PartRecipe;
 import com.goldskinmc.enchantingtablestyles.common.Platform;
 import com.goldskinmc.enchantingtablestyles.common.ScraperItem;
+import com.goldskinmc.enchantingtablestyles.fabric.StylesConfig;
 import com.mojang.serialization.Codec;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;

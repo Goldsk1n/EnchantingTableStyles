@@ -24,7 +24,8 @@ sourceSets.main {
 		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/neoforge/**")
 	}
 	resources {
-		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "enchantingtablestyles.fabric.mixins.json")
+		exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "enchantingtablestyles.fabric.mixins.json", "enchantingtablestyles.fabric26.mixins.json",
+			"assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
 	}
 }
 

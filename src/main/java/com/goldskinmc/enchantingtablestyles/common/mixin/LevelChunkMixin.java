@@ -19,10 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkMixin {
     @Inject(method = "setBlockState", at = @At("RETURN"))
+    //? if >=26 {
+    /*private void ets$blockChanged(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {
+    *///?} else {
     private void ets$blockChanged(BlockPos pos, BlockState state, boolean isMoving, CallbackInfoReturnable<BlockState> cir) {
+    //?}
         BlockState old = cir.getReturnValue();
         LevelChunk self = (LevelChunk) (Object) this;
-        if (old != null && old.getBlock() != state.getBlock() && !self.getLevel().isClientSide && !sameBlock(old, state)) {
+        if (old != null && old.getBlock() != state.getBlock() && !self.getLevel().isClientSide() && !sameBlock(old, state)) {
             PaintServer.blockChanged(self, pos, old.getBlock());
         }
     }

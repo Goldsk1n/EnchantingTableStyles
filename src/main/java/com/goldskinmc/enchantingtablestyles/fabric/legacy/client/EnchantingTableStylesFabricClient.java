@@ -9,7 +9,7 @@ import com.goldskinmc.enchantingtablestyles.common.client.LiftedSprites;
 import com.goldskinmc.enchantingtablestyles.common.client.RegionSprites;
 import com.goldskinmc.enchantingtablestyles.core.ClientPaint;
 import com.goldskinmc.enchantingtablestyles.core.RenderSettings;
-import com.goldskinmc.enchantingtablestyles.fabric.legacy.StylesConfig;
+import com.goldskinmc.enchantingtablestyles.fabric.StylesConfig;
 import com.goldskinmc.enchantingtablestyles.fabric.legacy.mixin.SpriteSourcesInvoker;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;

@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+//? if <26
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -36,7 +37,12 @@ public final class DyeParts {
     /** The dye an item is ("light_blue"), or null. */
     @Nullable
     public static String dyeOf(ItemStack stack) {
+        //? if >=26 {
+        /*net.minecraft.world.item.DyeColor colour = stack.get(net.minecraft.core.component.DataComponents.DYE);
+        return colour == null ? null : colour.getName();
+        *///?} else {
         return stack.getItem() instanceof DyeItem dye ? dye.getDyeColor().getName() : null;
+        //?}
     }
 
     /**
@@ -151,7 +157,7 @@ public final class DyeParts {
             if (Paint.isDye(value)) {
                 name = net.minecraft.network.chat.Component.translatable("color.minecraft." + Paint.dyeName(value));
             } else if (Paint.isMasonry(value)) {
-                name = BuiltInRegistries.BLOCK.get(Ids.vanilla(Paint.materialName(value))).getName();
+                name = Ids.block(Paint.materialName(value)).getName();
             } else if (Paint.finish(value) == Paint.Finish.MATERIAL) {
                 name = net.minecraft.network.chat.Component.translatable("enchantingtablestyles.material." + Paint.materialName(value));
             } else {

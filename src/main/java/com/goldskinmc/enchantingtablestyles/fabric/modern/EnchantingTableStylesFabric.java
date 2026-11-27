@@ -1,118 +1,109 @@
 package com.goldskinmc.enchantingtablestyles.fabric.modern;
 
-import com.goldskinmc.enchantingtablestyles.core.Paint;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
+import com.goldskinmc.enchantingtablestyles.common.ChunkPaint;
+import com.goldskinmc.enchantingtablestyles.common.DyeParts;
+import com.goldskinmc.enchantingtablestyles.common.Ids;
+import com.goldskinmc.enchantingtablestyles.common.ItemPaint;
+import com.goldskinmc.enchantingtablestyles.common.PaintNetwork;
+import com.goldskinmc.enchantingtablestyles.common.PaintServer;
+import com.goldskinmc.enchantingtablestyles.common.PartRecipe;
+import com.goldskinmc.enchantingtablestyles.common.Platform;
+import com.goldskinmc.enchantingtablestyles.common.VariantNames;
+import com.goldskinmc.enchantingtablestyles.fabric.StylesConfig;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Day 4 probe: the server half on Fabric 26.3, as small as P11 needs. Paint is kept per level in memory (no saving: storage
- * was proven on NeoForge), sent to everyone in the level when it changes and to a player when they join.
- * {@code /enchantingtablestyles face <pos> <down|up|north|south|west|east|all> <hex>}, {@code fill <from> <to> <hex>} (faces that
- * show), {@code clear <from> <to>}.
+ * Fabric 26.x: registration and the loader's side of the shared code (common), as Fabric 1.21.1's (fabric.legacy): chunk
+ * paint in a data attachment, the item component, the part recipe, the payload, Fabric's events. The developer's tools are
+ * not built for 26.x. A chunk's paint follows it to the player through mixin.PlayerChunkSenderMixin.
  */
-public final class EnchantingTableStylesFabric implements ModInitializer {
-    public static final String MOD_ID = "enchantingtablestyles";
-    private static final Map<ServerLevel, Long2ObjectOpenHashMap<int[]>> PAINT = new WeakHashMap<>();
+public final class EnchantingTableStylesFabric implements ModInitializer, Platform {
+    static {
+        // Paint carried by an item: a styled table's parts
+        ItemPaint.TYPE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Ids.id("paint"),
+                DataComponentType.<ItemPaint>builder().persistent(ItemPaint.CODEC).networkSynchronized(ItemPaint.STREAM_CODEC).build());
+        // A table crafted with a dye, a material's item or a stone: that part changed (common.DyeParts.craft)
+        PartRecipe.SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Ids.id("part"), PartRecipe.serializer());
+    }
+
+    @SuppressWarnings("UnstableApiUsage")
+    public static final AttachmentType<ChunkPaint> CHUNK_PAINT = AttachmentRegistry.<ChunkPaint>builder()
+            .persistent(ChunkPaint.CODEC).initializer(ChunkPaint::new).buildAndRegister(Ids.id("paint"));
 
     @Override
     public void onInitialize() {
-        PayloadTypeRegistry.clientboundPlay().register(PaintPayload.TYPE, PaintPayload.CODEC);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            ServerPlayer player = handler.getPlayer();
-            Long2ObjectOpenHashMap<int[]> paint = PAINT.get(player.level());
-            if (paint != null && !paint.isEmpty()) {
-                List<PaintPayload.Entry> entries = new ArrayList<>();
-                paint.long2ObjectEntrySet().forEach(e -> entries.add(new PaintPayload.Entry(e.getLongKey(), e.getValue())));
-                ServerPlayNetworking.send(player, new PaintPayload(entries));
+        Platform.set(this);
+        PayloadTypeRegistry.clientboundPlay().register(PaintNetwork.PaintPayload.TYPE, PaintNetwork.PaintPayload.CODEC);
+        ServerTickEvents.END_SERVER_TICK.register(server -> PaintServer.tickEnd());
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof ItemEntity drop) {
+                PaintServer.itemAppeared(drop, level);
             }
         });
-        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("enchantingtablestyles")
-                .then(Commands.literal("face").then(Commands.argument("pos", BlockPosArgument.blockPos())
-                        .then(Commands.argument("face", StringArgumentType.word()).then(Commands.argument("hex", StringArgumentType.word())
-                                .executes(EnchantingTableStylesFabric::face)))))
-                .then(Commands.literal("fill").then(Commands.argument("from", BlockPosArgument.blockPos())
-                        .then(Commands.argument("to", BlockPosArgument.blockPos()).then(Commands.argument("hex", StringArgumentType.word())
-                                .executes(c -> fill(c, false))))))
-                .then(Commands.literal("clear").then(Commands.argument("from", BlockPosArgument.blockPos())
-                        .then(Commands.argument("to", BlockPosArgument.blockPos()).executes(c -> fill(c, true)))))));
+        // The crafted looks right after the vanilla table they are made from
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.insertAfter(Items.ENCHANTING_TABLE,
+                VariantNames.enchantingTables()));
+        // A dye on a block's dyeable part (both sides: the client only says it was handled)
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (player.isSpectator()) {
+                return InteractionResult.PASS;
+            }
+            InteractionResult dyed = DyeParts.onBlock(player, hand, hit.getBlockPos(), hit.getLocation(), player.getItemInHand(hand));
+            return dyed != null ? dyed : InteractionResult.PASS;
+        });
+        // A dye used in the air at an enchanting table's book
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            InteractionResult dyed = player.isSpectator() ? null
+                    : DyeParts.onAir(player, hand, player.getItemInHand(hand), player.blockInteractionRange());
+            return dyed != null ? dyed : InteractionResult.PASS;
+        });
     }
 
-    private static int face(CommandContext<CommandSourceStack> c) {
-        ServerLevel level = c.getSource().getLevel();
-        BlockPos pos = BlockPosArgument.getBlockPos(c, "pos");
-        String which = StringArgumentType.getString(c, "face");
-        int paint = Paint.of(Paint.parseHex(StringArgumentType.getString(c, "hex")), Paint.Finish.STAIN);
-        int[] faces = PAINT.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>()).getOrDefault(pos.asLong(), new int[Paint.FACES]).clone();
-        if (which.equals("all")) {
-            java.util.Arrays.fill(faces, paint);
-        } else {
-            faces[Direction.byName(which).get3DDataValue()] = paint;
-        }
-        set(level, List.of(new PaintPayload.Entry(pos.asLong(), faces)));
-        return 1;
+    @Override
+    @Nullable
+    @SuppressWarnings("UnstableApiUsage")
+    public ChunkPaint chunkPaint(LevelChunk chunk) {
+        return chunk.getAttached(CHUNK_PAINT);
     }
 
-    private static int fill(CommandContext<CommandSourceStack> c, boolean clear) {
-        ServerLevel level = c.getSource().getLevel();
-        BlockPos from = BlockPosArgument.getBlockPos(c, "from");
-        BlockPos to = BlockPosArgument.getBlockPos(c, "to");
-        int paint = clear ? 0 : Paint.of(Paint.parseHex(StringArgumentType.getString(c, "hex")), Paint.Finish.STAIN);
-        List<PaintPayload.Entry> entries = new ArrayList<>();
-        int count = 0;
-        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
-                continue;
-            }
-            int[] faces = new int[Paint.FACES];
-            if (!clear) {
-                for (Direction d : Direction.values()) {
-                    if (Block.shouldRenderFace(state, level.getBlockState(pos.relative(d)), d)) {
-                        faces[d.get3DDataValue()] = paint;
-                        count++;
-                    }
-                }
-            }
-            entries.add(new PaintPayload.Entry(pos.asLong(), faces));
-        }
-        set(level, entries);
-        int faces = count;
-        c.getSource().sendSuccess(() -> Component.literal((clear ? "Cleared " : "Painted ") + faces + " faces"), false);
-        return faces;
+    @Override
+    @SuppressWarnings("UnstableApiUsage")
+    public ChunkPaint chunkPaintOrCreate(LevelChunk chunk) {
+        return chunk.getAttachedOrCreate(CHUNK_PAINT);
     }
 
-    private static void set(ServerLevel level, List<PaintPayload.Entry> entries) {
-        Long2ObjectOpenHashMap<int[]> paint = PAINT.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>());
-        for (PaintPayload.Entry e : entries) {
-            if (Paint.bare(e.faces())) {
-                paint.remove(e.pos());
-            } else {
-                paint.put(e.pos(), e.faces());
-            }
-        }
-        PaintPayload payload = new PaintPayload(entries);
-        for (ServerPlayer player : level.players()) {
-            ServerPlayNetworking.send(player, payload);
-        }
+    @Override
+    @SuppressWarnings("UnstableApiUsage")
+    public void removeChunkPaint(LevelChunk chunk) {
+        chunk.removeAttached(CHUNK_PAINT);
+    }
+
+    @Override
+    public boolean partEnabled(String area) {
+        return StylesConfig.partEnabled(area);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, PaintNetwork.PaintPayload payload) {
+        ServerPlayNetworking.send(player, payload);
     }
 }

@@ -3,9 +3,15 @@ package com.goldskinmc.enchantingtablestyles.common.client;
 import com.goldskinmc.enchantingtablestyles.core.ClientPaint;
 import com.goldskinmc.enchantingtablestyles.core.Paint;
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if >=26 {
+/*import net.minecraft.client.model.object.book.BookModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+*///?} else {
 import net.minecraft.client.model.BookModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.client.renderer.blockentity.EnchantTableRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -19,7 +25,12 @@ public final class BookPaint {
     private BookPaint() {
     }
 
+    //? if >=26 {
+    /*public static void overlay(BlockPos pos, BookModel model, BookModel.State state, PoseStack pose, SubmitNodeCollector collector, int light,
+            int overlay) {
+    *///?} else {
     public static void overlay(BlockPos pos, BookModel model, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    //?}
         if (!ClientPlatform.get().paintBook()) {
             return;
         }
@@ -27,7 +38,11 @@ public final class BookPaint {
         if (paint == null || !Paint.anyArea(paint)) {
             return;
         }
+        //? if >=26 {
+        /*RegionSprites.Mask mask = RegionSprites.mask(EnchantTableRenderer.BOOK_TEXTURE.texture());
+        *///?} else {
         RegionSprites.Mask mask = RegionSprites.mask(EnchantTableRenderer.BOOK_LOCATION.texture());
+        //?}
         if (mask == null) {
             return;
         }
@@ -41,7 +56,9 @@ public final class BookPaint {
             if (sprite == null) {
                 continue;
             }
-            //? if >=1.21 {
+            //? if >=26 {
+            /*collector.submitModel(model, state, pose, RenderTypes.entityCutout(sprite.atlasLocation()), light, overlay, -1, sprite, 0);
+            *///?} else if >=1.21 {
             model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, -1);
             //?} else {
             /*model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, 1f, 1f, 1f, 1f);

@@ -1,4 +1,4 @@
-package com.goldskinmc.enchantingtablestyles.fabric.legacy;
+package com.goldskinmc.enchantingtablestyles.fabric;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -9,7 +9,7 @@ import java.util.Properties;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Settings on Fabric (no config system in Fabric API), written with the defaults the first time they are read:
+ * Settings on Fabric, every version (no config system in Fabric API), written with the defaults the first time they are read:
  * config/enchantingtablestyles-client.properties (the book) and config/enchantingtablestyles-common.properties (which parts
  * players may change, as NeoForge's and Forge's common config [parts]).
  */

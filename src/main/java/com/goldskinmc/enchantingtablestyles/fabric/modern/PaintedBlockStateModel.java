@@ -1,14 +1,19 @@
 package com.goldskinmc.enchantingtablestyles.fabric.modern;
 
+import com.goldskinmc.enchantingtablestyles.common.client.Areas;
 import com.goldskinmc.enchantingtablestyles.core.ClientPaint;
 import com.goldskinmc.enchantingtablestyles.core.Paint;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.client.renderer.v1.model.ModelHelper;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,10 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The 26.3 form of approach A. Baked quads carry no vertex colour any more (a record of positions, packed UVs and material),
- * so the NeoForge path of painting quads in place does not port. Here the wrapper rides Fabric's renderer API, which both
- * vanilla meshing (Fabric's own renderer) and Sodium go through: for a painted block it pushes a quad transform that
- * multiplies the colours of painted faces' quads and drops their tint, then lets the wrapped model emit as usual.
+ * Fabric 26.x: wraps every block state's model. While a chunk is meshed it looks the block up in the client's paint (one map
+ * lookup, none while nothing is painted); a painted block emits the wrapped model's quads as usual, then each quad's area
+ * overlays (common.client.Areas), cut-out, culled as the quad is. Unpainted blocks pass straight through.
  */
 final class PaintedBlockStateModel implements BlockStateModel {
     private final BlockStateModel inner;
@@ -47,38 +51,35 @@ final class PaintedBlockStateModel implements BlockStateModel {
     @Override
     public void emitQuads(QuadEmitter emitter, BlockAndTintGetter view, BlockPos pos, BlockState state, RandomSource random,
             Predicate<@Nullable Direction> cullTest) {
-        int[] faces = ClientPaint.get(pos);
-        if (faces == null) {
-            inner.emitQuads(emitter, view, pos, state, random, cullTest);
+        int[] faces = ClientPaint.any() ? ClientPaint.get(pos) : null;
+        inner.emitQuads(emitter, view, pos, state, random, cullTest);
+        if (faces == null || !Paint.anyArea(faces)) {
             return;
         }
-        emitter.pushTransform(quad -> paint(quad, faces));
-        try {
-            inner.emitQuads(emitter, view, pos, state, random, cullTest);
-        } finally {
-            emitter.popTransform();
-        }
-    }
-
-    private static boolean paint(MutableQuadView quad, int[] faces) {
-        Direction face = quad.nominalFace() != null ? quad.nominalFace() : quad.lightFace();
-        int paint = faces[face.get3DDataValue()];
-        if (Paint.present(paint)) {
-            int rgb = Paint.rgb(paint);
-            for (int i = 0; i < 4; i++) {
-                quad.color(i, multiplyArgb(quad.color(i), rgb));
+        // The parts the overlays follow: the blocks that take paint (the enchanting table) have one model, whatever the seed
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        inner.collectParts(RandomSource.create(state.getSeed(pos)), parts);
+        for (BlockStateModelPart part : parts) {
+            TriState ao = part.useAmbientOcclusion() ? TriState.DEFAULT : TriState.FALSE;
+            for (int i = 0; i <= ModelHelper.NULL_FACE_ID; i++) {
+                Direction face = ModelHelper.faceFromIndex(i);
+                if (cullTest.test(face)) {
+                    continue;
+                }
+                List<BakedQuad> base = part.getQuads(face);
+                if (base.isEmpty()) {
+                    continue;
+                }
+                List<BakedQuad> with = Areas.with(base, base, faces);
+                for (int q = base.size(); q < with.size(); q++) {
+                    emitter.cullFace(face);
+                    emitter.fromBakedQuad(with.get(q));
+                    emitter.chunkLayer(ChunkSectionLayer.CUTOUT);
+                    emitter.ambientOcclusion(ao);
+                    emitter.emit();
+                }
             }
-            quad.tintIndex(-1);
         }
-        return true;
-    }
-
-    /** ARGB times 0xRRGGBB, alpha kept (Fabric's renderer API keeps colours as ARGB). */
-    static int multiplyArgb(int argb, int rgb) {
-        int r = ((argb >> 16) & 0xFF) * ((rgb >> 16) & 0xFF) / 255;
-        int g = ((argb >> 8) & 0xFF) * ((rgb >> 8) & 0xFF) / 255;
-        int b = (argb & 0xFF) * (rgb & 0xFF) / 255;
-        return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     @Override

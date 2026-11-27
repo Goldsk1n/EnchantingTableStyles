@@ -3,7 +3,6 @@ package com.goldskinmc.enchantingtablestyles.common;
 import com.goldskinmc.enchantingtablestyles.core.Variants;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +25,7 @@ public final class VariantNames {
         if (stone == null) {
             return null;
         }
-        Component stoneName = BuiltInRegistries.BLOCK.get(Ids.vanilla(stone)).getName();
+        Component stoneName = Ids.block(stone).getName();
         return Component.translatable("enchantingtablestyles.variant", stoneName, block.getBlock().getName());
     }
 

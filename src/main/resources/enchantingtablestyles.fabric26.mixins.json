@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goldskinmc.enchantingtablestyles.fabric.modern.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerChunkSenderMixin"
+  ],
+  "client": [
+    "SpriteSourcesAccessor",
+    "ItemModelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

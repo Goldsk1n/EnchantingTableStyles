@@ -44,7 +44,11 @@ public final class PaintServer {
     /** Sets one block's paint (bare faces clear it) and tells everyone who sees the chunk. */
     public static void set(ServerLevel level, BlockPos pos, @Nullable int[] faces) {
         setQuietly(level, pos, faces);
+        //? if >=26 {
+        /*send(level, ChunkPos.containing(pos), List.of(new PaintNetwork.Entry(pos.asLong(), faces == null ? new int[Paint.FACES] : faces)));
+        *///?} else {
         send(level, new ChunkPos(pos), List.of(new PaintNetwork.Entry(pos.asLong(), faces == null ? new int[Paint.FACES] : faces)));
+        //?}
     }
 
     /** Sets paint without telling anyone; returns true when it changed. For bulk changes that are sent together. */
@@ -62,7 +66,11 @@ public final class PaintServer {
         if (paint.blocks.isEmpty()) {
             Platform.get().removeChunkPaint(chunk);
         }
+        //? if >=26 {
+        /*chunk.markUnsaved();
+        *///?} else {
         chunk.setUnsaved(true);
+        //?}
         return bare ? before != null : !java.util.Arrays.equals(before, faces);
     }
 
@@ -122,7 +130,11 @@ public final class PaintServer {
      * would otherwise never let it act.
      */
     public static boolean toolGoesFirst(ItemStack stack) {
+        //? if >=26 {
+        /*return false; // 26.x builds leave the tools out
+        *///?} else {
         return stack.getItem() instanceof BrushItem || stack.getItem() instanceof ScraperItem;
+        //?}
     }
 
     /** Loaders with a block drops event: the paint a broken block's drops take, or null. */

@@ -1,6 +1,7 @@
 package com.goldskinmc.enchantingtablestyles.common.client;
 
 import com.goldskinmc.enchantingtablestyles.core.Paint;
+//? if <26
 import com.goldskinmc.enchantingtablestyles.core.PaintedQuads;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +9,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+//? if >=26 {
+/*import net.minecraft.client.resources.model.geometry.BakedQuad;
+*///?} else {
 import net.minecraft.client.renderer.block.model.BakedQuad;
+//?}
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -33,7 +38,11 @@ public final class Areas {
         }
         List<BakedQuad> out = null;
         for (BakedQuad quad : base) {
+            //? if >=26 {
+            /*TextureAtlasSprite sprite = quad.materialInfo().sprite();
+            *///?} else {
             TextureAtlasSprite sprite = quad.getSprite();
+            //?}
             RegionSprites.Mask mask = sprite == null ? null : RegionSprites.mask(sprite.contents().name());
             if (mask == null) {
                 continue;
@@ -51,7 +60,11 @@ public final class Areas {
                 if (out == null) {
                     out = new ArrayList<>(quads);
                 }
+                //? if >=26 {
+                /*out.add(overlay(quad, target));
+                *///?} else {
                 out.add(PaintedQuads.overlay(quad, target, -1));
+                //?}
             }
         }
         return out == null ? quads : out;
@@ -70,8 +83,35 @@ public final class Areas {
     @org.jetbrains.annotations.Nullable
     public static TextureAtlasSprite sprite(ResourceLocation id) {
         return SPRITES.computeIfAbsent(id, key -> {
+            //? if >=26 {
+            /*TextureAtlasSprite found = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(net.minecraft.data.AtlasIds.BLOCKS).getSprite(key);
+            *///?} else {
             TextureAtlasSprite found = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).getSprite(key);
+            //?}
             return found.contents().name().equals(MissingTextureAtlasSprite.getLocation()) ? Optional.empty() : Optional.of(found);
         }).orElse(null);
     }
+
+    //? if >=26 {
+    /*// 26.x: a copy of the quad laid exactly over it on the target (an area's sprite: the area's pixels, the rest
+    // transparent), each corner where it sat on the quad's own sprite, drawn cut-out and untinted. 26.x quads carry no
+    // vertex colour, and areas take none: their sprites are already the dye's, the material's or the stone's.
+    public static BakedQuad overlay(BakedQuad quad, TextureAtlasSprite target) {
+        BakedQuad.MaterialInfo info = quad.materialInfo();
+        TextureAtlasSprite sprite = info.sprite();
+        long[] uv = new long[4];
+        for (int i = 0; i < 4; i++) {
+            long packed = quad.packedUV(i);
+            float u = (net.minecraft.client.model.geom.builders.UVPair.unpackU(packed) - sprite.getU0()) / (sprite.getU1() - sprite.getU0());
+            float v = (net.minecraft.client.model.geom.builders.UVPair.unpackV(packed) - sprite.getV0()) / (sprite.getV1() - sprite.getV0());
+            uv[i] = net.minecraft.client.model.geom.builders.UVPair.pack(target.getU0() + u * (target.getU1() - target.getU0()),
+                    target.getV0() + v * (target.getV1() - target.getV0()));
+        }
+        BakedQuad.MaterialInfo overlay = new BakedQuad.MaterialInfo(target, net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,
+                net.minecraft.client.renderer.Sheets.cutoutBlockItemSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockItemGlintSheet(),
+                net.minecraft.client.renderer.Sheets.cutoutBlockItemGlintSpecialSheet(), -1, info.shadeDirectionOverride(), info.lightEmission());
+        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), uv[0], uv[1], uv[2], uv[3],
+                quad.direction(), overlay);
+    }
+    *///?}
 }

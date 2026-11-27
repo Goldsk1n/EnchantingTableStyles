@@ -1,0 +1,22 @@
+{
+  "regions": {
+    "cover": "#FF0000",
+    "cover/lining": "#00FF00"
+  },
+  "main": {
+    "cover": "#774E22",
+    "cover/lining": "#C58439"
+  },
+  "dyes": {
+    "cover": "brown"
+  },
+  "leather": [
+    "cover"
+  ],
+  "groups": {
+    "cover/lining": {
+      "knee": 0.62,
+      "ceiling": 0.85
+    }
+  }
+}

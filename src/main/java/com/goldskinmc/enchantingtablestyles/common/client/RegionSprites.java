@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
+//? if <26
 import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.FileToIdConverter;
@@ -40,6 +41,7 @@ public final class RegionSprites implements SpriteSource {
     private static final RegionSprites INSTANCE = new RegionSprites();
     public static final MapCodec<RegionSprites> CODEC = MapCodec.unit(INSTANCE);
     private static final FileToIdConverter MASKS = new FileToIdConverter("regions", ".json");
+    //? if <26
     private static SpriteSourceType type;
     private static volatile Map<ResourceLocation, Mask> library = Map.of();
 
@@ -63,9 +65,11 @@ public final class RegionSprites implements SpriteSource {
     /** The source's id; each loader registers {@link #CODEC} under it and hands back the type. */
     public static final ResourceLocation ID = Ids.id("regions");
 
+    //? if <26 {
     public static void setType(SpriteSourceType registered) {
         type = registered;
     }
+    //?}
 
     @Nullable
     public static Mask mask(ResourceLocation texture) {
@@ -204,7 +208,11 @@ public final class RegionSprites implements SpriteSource {
     /** Leather armour's chest front (grey, before the dye), where worn leather's colours are read (core.Leather). */
     @Nullable
     private static int[] leatherFront(ResourceManager resources) {
+        //? if >=26 {
+        /*Optional<Resource> file = resources.getResource(Ids.vanilla("textures/entity/equipment/humanoid/leather.png"));
+        *///?} else {
         Optional<Resource> file = resources.getResource(Ids.vanilla("textures/models/armor/leather_layer_1.png"));
+        //?}
         if (file.isEmpty()) {
             return null;
         }
@@ -214,7 +222,7 @@ public final class RegionSprites implements SpriteSource {
             List<Integer> px = new ArrayList<>();
             for (int y = 20 * k; y < 32 * k; y++) {
                 for (int x = 20 * k; x < 28 * k; x++) {
-                    int p = image.getPixelRGBA(x, y);
+                    int p = abgr(image, x, y);
                     if (((p >>> 24) & 0xFF) > 0) {
                         px.add(abgrToRgb(p));
                     }
@@ -300,7 +308,7 @@ public final class RegionSprites implements SpriteSource {
             int[] pixels = new int[w * h];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    pixels[y * w + x] = tex.getPixelRGBA(x, y);
+                    pixels[y * w + x] = abgr(tex, x, y);
                 }
             }
             int rw = vanilla.getWidth();
@@ -308,7 +316,7 @@ public final class RegionSprites implements SpriteSource {
             int[] referencePixels = new int[rw * rh];
             for (int y = 0; y < rh; y++) {
                 for (int x = 0; x < rw; x++) {
-                    referencePixels[y * rw + x] = vanilla.getPixelRGBA(x, y);
+                    referencePixels[y * rw + x] = abgr(vanilla, x, y);
                 }
             }
             boolean like = !reference.equals(texture);
@@ -340,7 +348,7 @@ public final class RegionSprites implements SpriteSource {
         int[] groups = new int[w * h];
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int m = mask.getPixelRGBA(x * mw / w, y * mh / h);
+                int m = abgr(mask, x * mw / w, y * mh / h);
                 int rgb = ((m & 0xFF) << 16) | (m & 0xFF00) | ((m >> 16) & 0xFF);
                 groups[y * w + x] = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
             }
@@ -401,9 +409,13 @@ public final class RegionSprites implements SpriteSource {
             NativeImage image = new NativeImage(mask.width(), mask.height(), true);
             int j = 0;
             for (int i = 0; i < mask.area().length; i++) {
-                image.setPixelRGBA(i % mask.width(), i / mask.width(), mask.area()[i] == index ? out[j++] : 0);
+                setAbgr(image, i % mask.width(), i / mask.width(), mask.area()[i] == index ? out[j++] : 0);
             }
+            //? if >=26 {
+            /*return new SpriteContents(id, new FrameSize(mask.width(), mask.height()), image);
+            *///?} else {
             return new SpriteContents(id, new FrameSize(mask.width(), mask.height()), image, metadata());
+            //?}
         });
         return 1;
     }
@@ -538,7 +550,7 @@ public final class RegionSprites implements SpriteSource {
             int n = 0;
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    int p = image.getPixelRGBA(x, y);
+                    int p = abgr(image, x, y);
                     if (((p >>> 24) & 0xFF) >= 128) {
                         px[n++] = abgrToRgb(p);
                     }
@@ -581,7 +593,7 @@ public final class RegionSprites implements SpriteSource {
                 if (area[i] == index) {
                     int x = i % mask.width();
                     int y = i / mask.width();
-                    out[k++] = image.getPixelRGBA(x * mw / mask.width(), y * mh / mask.height());
+                    out[k++] = abgr(image, x * mw / mask.width(), y * mh / mask.height());
                 }
             }
             return out;
@@ -608,7 +620,7 @@ public final class RegionSprites implements SpriteSource {
             int h = Math.min(image.getHeight(), w);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    int p = image.getPixelRGBA(x, y);
+                    int p = abgr(image, x, y);
                     if (((p >>> 24) & 0xFF) >= 128) {
                         colours.add(p | 0xFF000000);
                     }
@@ -620,11 +632,37 @@ public final class RegionSprites implements SpriteSource {
         }
     }
 
+    //? if >=26 {
+    /*@Override
+    public MapCodec<RegionSprites> codec() {
+        return CODEC;
+    }
+    *///?} else {
     @Override
     public SpriteSourceType type() {
         return type;
     }
+    //?}
 
+    /** A pixel as NativeImage stored it before 26.x (ABGR), on every version. */
+    static int abgr(NativeImage image, int x, int y) {
+        //? if >=26 {
+        /*int argb = image.getPixel(x, y);
+        return (argb & 0xFF00FF00) | ((argb & 0xFF) << 16) | ((argb >> 16) & 0xFF);
+        *///?} else {
+        return image.getPixelRGBA(x, y);
+        //?}
+    }
+
+    static void setAbgr(NativeImage image, int x, int y, int abgr) {
+        //? if >=26 {
+        /*image.setPixelABGR(x, y, abgr);
+        *///?} else {
+        image.setPixelRGBA(x, y, abgr);
+        //?}
+    }
+
+    //? if <26 {
     private static
     //? if >=1.21 {
     net.minecraft.server.packs.resources.ResourceMetadata metadata() {
@@ -634,4 +672,5 @@ public final class RegionSprites implements SpriteSource {
         return net.minecraft.client.resources.metadata.animation.AnimationMetadataSection.EMPTY;
     *///?}
     }
+    //?}
 }

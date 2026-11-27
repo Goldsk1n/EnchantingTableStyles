@@ -4,9 +4,7 @@ import com.goldskinmc.enchantingtablestyles.core.MaterialParts;
 import com.goldskinmc.enchantingtablestyles.core.Variants;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -68,10 +66,10 @@ public final class PartDisplays {
     }
 
     private static ItemStack dye(DyeColor colour) {
-        return new ItemStack(DyeItem.byColor(colour));
+        return new ItemStack(Ids.item(colour.getName() + "_dye"));
     }
 
     private static ItemStack vanilla(String item) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(Ids.vanilla(item)));
+        return new ItemStack(Ids.item(item));
     }
 }

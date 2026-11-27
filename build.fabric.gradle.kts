@@ -1,6 +1,6 @@
 // Fabric nodes (versions/<minecraft>-fabric): Fabric Loom through loom-back-compat, which picks the remapping Loom for
-// obfuscated versions (1.21.x) and the plain one for 26.x. 1.21.1 carries the shared code (common) and the Fabric layer
-// (fabric/legacy); 26.3 the spike's early port (blocks painted per face, fabric/modern), without the shared code yet.
+// obfuscated versions (1.21.x) and the plain one for 26.x. Both carry the shared code (common); the Fabric layer is
+// fabric/legacy before 26.x and fabric/modern on 26.x.
 plugins {
 	id("dev.kikugie.loom-back-compat")
 }
@@ -8,6 +8,8 @@ plugins {
 fun prop(name: String) = property(name).toString()
 
 val modern = sc.current.parsed >= "26"
+// 26.x renamed ResourceLocation to Identifier (the source is written for 1.21.1)
+sc.replacements.string(modern) { replace("ResourceLocation", "Identifier") }
 version = "${prop("mod.version")}+${sc.current.version}-fabric"
 group = prop("mod.group")
 base.archivesName = prop("mod.id")
@@ -22,14 +24,21 @@ sourceSets.main {
 	java {
 		exclude("com/goldskinmc/enchantingtablestyles/neoforge/**", "com/goldskinmc/enchantingtablestyles/forge/**")
 		// The 26.x port (BlockStateModel; the core's quad painting is for the older model classes) and the 1.21.x layer
-		if (modern) exclude("com/goldskinmc/enchantingtablestyles/fabric/legacy/**", "com/goldskinmc/enchantingtablestyles/common/**",
+		// 26.x: the shared code without the developer's tools (Brush, Scraper, commands, light stain: never in the release),
+		// the pre-26 model wrapper and quad painting, and the viewers' plugins (not checked on 26.x yet)
+		if (modern) exclude("com/goldskinmc/enchantingtablestyles/fabric/legacy/**",
+			"com/goldskinmc/enchantingtablestyles/common/BrushItem.java", "com/goldskinmc/enchantingtablestyles/common/ScraperItem.java",
+			"com/goldskinmc/enchantingtablestyles/common/PaintCommands.java", "com/goldskinmc/enchantingtablestyles/common/client/ClientBrush.java",
+			"com/goldskinmc/enchantingtablestyles/common/client/LiftedSprites.java", "com/goldskinmc/enchantingtablestyles/common/client/WrappedModel.java",
+			"com/goldskinmc/enchantingtablestyles/common/compat/**",
 			"com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java", "com/goldskinmc/enchantingtablestyles/core/RenderSettings.java")
 		else exclude("com/goldskinmc/enchantingtablestyles/fabric/modern/**")
 	}
 	resources {
 		exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta", "enchantingtablestyles.forge.mixins.json")
-		// The 26.x probe has no areas, items or atlas sources yet
-		if (modern) exclude("assets/**", "enchantingtablestyles.mixins.json", "enchantingtablestyles.fabric.mixins.json")
+		// Each Minecraft's own Fabric mixins, and the book's mask where its texture is (26.x moved it into entity/enchantment/)
+		if (modern) exclude("enchantingtablestyles.fabric.mixins.json", "assets/enchantingtablestyles/regions/minecraft/entity/enchanting_table_book.*")
+		else exclude("enchantingtablestyles.fabric26.mixins.json", "assets/enchantingtablestyles/regions/minecraft/entity/enchantment/**")
 	}
 }
 
@@ -85,15 +94,19 @@ tasks.processResources {
 	filesMatching("fabric.mod.json") {
 		expand(props)
 		// The 26.x probe has no mixins yet (the template stays valid JSON for Loom, which reads it for the refmap)
-		if (modern) filter { line -> if (line.contains("enchantingtablestyles.fabric.mixins.json") || line.contains("compat.")) "" else line }
+		// 26.x: its own Fabric mixins, no viewers' plugins yet
+		if (modern) filter { line -> if (line.contains("compat.")) "" else line.replace("enchantingtablestyles.fabric.mixins.json", "enchantingtablestyles.fabric26.mixins.json") }
 	}
+	// 26.x builds no light stain (a developer's tool): its atlas source type is not registered there
+	if (modern) filesMatching("assets/minecraft/atlases/blocks.json") { filter { line -> line.replace(",{\"type\":\"enchantingtablestyles:lifted\"}", "") } }
 	dependsOn("stonecutterGenerate")
 }
 
 tasks.withType<JavaCompile>().configureEach {
 	options.encoding = "UTF-8"
+	if (modern) options.compilerArgs.addAll(listOf("-Xmaxerrs", "1000"))
 	options.release = prop("java").toInt()
 }
 
 // Developer additions (1.21.x only), kept outside this repository: -Ppaintworks_mod_dev_extras=<folder>
-if (!modern) providers.gradleProperty("paintworks_mod_dev_extras").orNull?.let { apply(from = "$it/dev-extras-mod-fabric.gradle") }
+providers.gradleProperty("paintworks_mod_dev_extras").orNull?.let { apply(from = "$it/dev-extras-mod-fabric.gradle") }

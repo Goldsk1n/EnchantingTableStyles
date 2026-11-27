@@ -22,7 +22,34 @@ public final class PartRecipe extends CustomRecipe {
     /** Set by the loader when it registers the serializer. */
     public static RecipeSerializer<PartRecipe> SERIALIZER;
 
-    //? if >=1.21 {
+    //? if >=26 {
+    /*private static final PartRecipe INSTANCE = new PartRecipe();
+
+    // 26.x: a recipe without fields, its serializer a unit codec
+    public static RecipeSerializer<PartRecipe> serializer() {
+        return new RecipeSerializer<>(com.mojang.serialization.MapCodec.unit(INSTANCE),
+                net.minecraft.network.codec.StreamCodec.unit(INSTANCE));
+    }
+
+    public PartRecipe() {
+    }
+
+    @Override
+    public boolean matches(CraftingInput input, Level level) {
+        return DyeParts.craft(input.items()) != null;
+    }
+
+    @Override
+    public ItemStack assemble(CraftingInput input) {
+        ItemStack out = DyeParts.craft(input.items());
+        return out == null ? ItemStack.EMPTY : out;
+    }
+
+    @Override
+    public RecipeSerializer<PartRecipe> getSerializer() {
+        return SERIALIZER;
+    }
+    *///?} else if >=1.21 {
     public PartRecipe(CraftingBookCategory category) {
         super(category);
     }
@@ -54,6 +81,7 @@ public final class PartRecipe extends CustomRecipe {
     }
     *///?}
 
+    //? if <26 {
     @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height >= 2;
@@ -63,4 +91,5 @@ public final class PartRecipe extends CustomRecipe {
     public RecipeSerializer<?> getSerializer() {
         return SERIALIZER;
     }
+    //?}
 }
