@@ -18,6 +18,6 @@
 		"fabricloader": ">=${fabric_loader}",
 		"minecraft": "${minecraft_range}",
 		"java": ">=${java}",
-		"fabric-api": "*"
+		"fabric-api": ">=${fabric_api}"
 	}
 }

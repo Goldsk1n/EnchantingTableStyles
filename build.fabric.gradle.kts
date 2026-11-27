@@ -54,8 +54,12 @@ dependencies {
 			}
 		})
 	}
-	modImplementation("net.fabricmc:fabric-loader:${prop("deps.fabric_loader")}")
-	modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric_api")}")
+	// -Pfabric_floor=true runs dev on the oldest loader and Fabric API players may have, to check the floors hold
+	val floor = providers.gradleProperty("fabric_floor").getOrElse("false").toBoolean()
+	modImplementation("net.fabricmc:fabric-loader:${prop(if (floor) "deps.fabric_loader_floor" else "deps.fabric_loader")}")
+	// Compiled against the oldest Fabric API players may run (deps.fabric_api_floor, the floor in fabric.mod.json), run on the newest
+	modCompileOnly("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric_api_floor")}")
+	modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:${prop(if (floor) "deps.fabric_api_floor" else "deps.fabric_api")}")
 	// JEI on 26.x (EMI has no 26.x build): its plugin API, and in dev runs with -Pdev_jei=true JEI and its config library
 	if (modern) {
 		compileOnly("maven.modrinth:jei:M6ByCb5N") { isTransitive = false }
@@ -94,7 +98,7 @@ tasks.processResources {
 	val props = mapOf(
 		"mod_id" to prop("mod.id"), "mod_name" to prop("mod.name"), "mod_version" to version.toString(),
 		"mod_license" to prop("mod.license"), "minecraft_range" to prop("deps.minecraft_range"),
-		"fabric_loader" to prop("deps.fabric_loader"), "java" to prop("java"),
+		"fabric_loader" to prop("deps.fabric_loader_floor"), "fabric_api" to prop("deps.fabric_api_floor"), "java" to prop("java"),
 		"main_entry" to "com.goldskinmc.enchantingtablestyles.fabric.$pkg.EnchantingTableStylesFabric",
 		"client_entry" to if (modern) "com.goldskinmc.enchantingtablestyles.fabric.modern.EnchantingTableStylesFabricClient"
 			else "com.goldskinmc.enchantingtablestyles.fabric.legacy.client.EnchantingTableStylesFabricClient"

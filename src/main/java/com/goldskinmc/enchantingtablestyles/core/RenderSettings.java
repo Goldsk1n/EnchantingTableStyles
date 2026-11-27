@@ -16,7 +16,7 @@ public final class RenderSettings {
     }
 
     public static volatile Approach approach = Approach.valueOf(System.getProperty("enchantingtablestyles.approach", "A").toUpperCase());
-    public static final ResourceLocation COAT = ResourceLocation.fromNamespaceAndPath("enchantingtablestyles", "block/paint_coat");
+    public static final ResourceLocation COAT = id("block/paint_coat");
     @Nullable
     private static volatile TextureAtlasSprite coat;
     /** Each sprite's lifted copy (or null when there is none), found once per resource load; meshing threads read it. */
@@ -24,7 +24,7 @@ public final class RenderSettings {
             new java.util.concurrent.ConcurrentHashMap<>();
     /** Where the light stain's lifted copies sit in the block atlas: {@code enchantingtablestyles:lifted/<namespace>/<path>}. */
     public static ResourceLocation liftedId(ResourceLocation sprite) {
-        return ResourceLocation.fromNamespaceAndPath("enchantingtablestyles", "lifted/" + sprite.getNamespace() + "/" + sprite.getPath());
+        return id("lifted/" + sprite.getNamespace() + "/" + sprite.getPath());
     }
 
     /** The lifted copy of {@code sprite}, or null when it has none (a texture outside block/ and item/, or animated past its first frame). */
@@ -55,5 +55,14 @@ public final class RenderSettings {
     public static void forgetSprites() {
         coat = null;
         LIFTED.clear();
+    }
+
+    /** Ours, on every version: vanilla 1.20.1 has only the constructor (Forge 47.3 and later add the factory too). */
+    private static ResourceLocation id(String path) {
+        //? if >=1.21 {
+        return ResourceLocation.fromNamespaceAndPath("enchantingtablestyles", path);
+        //?} else {
+        /*return new ResourceLocation("enchantingtablestyles", path);
+        *///?}
     }
 }
