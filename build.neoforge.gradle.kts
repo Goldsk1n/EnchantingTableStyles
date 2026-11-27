@@ -28,12 +28,12 @@ repositories {
 sourceSets.main {
 	java {
 		exclude("com/goldskinmc/enchantingtablestyles/fabric/**", "com/goldskinmc/enchantingtablestyles/forge/**")
-		// 26.x: the shared code without the developer's tools, the pre-26 model wrappers and quad painting, the viewers'
-		// plugins (as Fabric 26.x); before 26.x, the 26.x mixins
+		// 26.x: the shared code without the developer's tools, the pre-26 model wrappers and quad painting, EMI's plugin
+		// (no 26.x build; as Fabric 26.x); before 26.x, the 26.x mixins
 		if (modern) exclude("com/goldskinmc/enchantingtablestyles/common/BrushItem.java", "com/goldskinmc/enchantingtablestyles/common/ScraperItem.java",
 			"com/goldskinmc/enchantingtablestyles/common/PaintCommands.java", "com/goldskinmc/enchantingtablestyles/common/client/ClientBrush.java",
 			"com/goldskinmc/enchantingtablestyles/common/client/LiftedSprites.java", "com/goldskinmc/enchantingtablestyles/common/client/WrappedModel.java",
-			"com/goldskinmc/enchantingtablestyles/common/compat/**", "com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java",
+			"com/goldskinmc/enchantingtablestyles/common/compat/emi/**", "com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java",
 			"com/goldskinmc/enchantingtablestyles/core/RenderSettings.java", "com/goldskinmc/enchantingtablestyles/neoforge/client/PaintedBlockModel.java",
 			"com/goldskinmc/enchantingtablestyles/neoforge/client/PaintedItemModel.java", "com/goldskinmc/enchantingtablestyles/neoforge/client/OverlayPaint.java",
 			"com/goldskinmc/enchantingtablestyles/neoforge/client/ClientEvents.java")
@@ -81,6 +81,14 @@ neoForge {
 dependencies {
 	// Recipe viewers (optional): their plugin APIs for neoforge/compat, which show the part recipe. Dev runs load one with
 	// -Pdev_jei=true or -Pdev_emi=true; never shipped
+	// JEI on 26.x (EMI has no 26.x build): its plugin API, and in dev runs with -Pdev_jei=true JEI and its config library
+	if (modern) {
+		compileOnly("maven.modrinth:jei:YzkPlZFG") { isTransitive = false }
+		if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+			runtimeOnly("maven.modrinth:jei:YzkPlZFG") { isTransitive = false }
+			runtimeOnly("maven.modrinth:mezzconfig:Y5gRtxs4") { isTransitive = false }
+		}
+	}
 	if (!modern) {
 		compileOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
 		compileOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }

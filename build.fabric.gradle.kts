@@ -25,12 +25,12 @@ sourceSets.main {
 		exclude("com/goldskinmc/enchantingtablestyles/neoforge/**", "com/goldskinmc/enchantingtablestyles/forge/**")
 		// The 26.x port (BlockStateModel; the core's quad painting is for the older model classes) and the 1.21.x layer
 		// 26.x: the shared code without the developer's tools (Brush, Scraper, commands, light stain: never in the release),
-		// the pre-26 model wrapper and quad painting, and the viewers' plugins (not checked on 26.x yet)
+		// the pre-26 model wrapper and quad painting, and EMI's plugin (EMI has no 26.x build)
 		if (modern) exclude("com/goldskinmc/enchantingtablestyles/fabric/legacy/**",
 			"com/goldskinmc/enchantingtablestyles/common/BrushItem.java", "com/goldskinmc/enchantingtablestyles/common/ScraperItem.java",
 			"com/goldskinmc/enchantingtablestyles/common/PaintCommands.java", "com/goldskinmc/enchantingtablestyles/common/client/ClientBrush.java",
 			"com/goldskinmc/enchantingtablestyles/common/client/LiftedSprites.java", "com/goldskinmc/enchantingtablestyles/common/client/WrappedModel.java",
-			"com/goldskinmc/enchantingtablestyles/common/compat/**",
+			"com/goldskinmc/enchantingtablestyles/common/compat/emi/**",
 			"com/goldskinmc/enchantingtablestyles/core/PaintedQuads.java", "com/goldskinmc/enchantingtablestyles/core/RenderSettings.java")
 		else exclude("com/goldskinmc/enchantingtablestyles/fabric/modern/**", "com/goldskinmc/enchantingtablestyles/common/mixin26/**")
 	}
@@ -56,6 +56,14 @@ dependencies {
 	}
 	modImplementation("net.fabricmc:fabric-loader:${prop("deps.fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric_api")}")
+	// JEI on 26.x (EMI has no 26.x build): its plugin API, and in dev runs with -Pdev_jei=true JEI and its config library
+	if (modern) {
+		compileOnly("maven.modrinth:jei:M6ByCb5N") { isTransitive = false }
+		if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+			runtimeOnly("maven.modrinth:jei:M6ByCb5N") { isTransitive = false }
+			runtimeOnly("maven.modrinth:mezzconfig:26GXFp06") { isTransitive = false }
+		}
+	}
 	if (!modern) {
 		// Recipe viewers (optional): their plugin APIs for common/compat, which show the part recipe. Dev runs load one with
 		// -Pdev_jei=true or -Pdev_emi=true; never shipped
@@ -95,8 +103,8 @@ tasks.processResources {
 	filesMatching("fabric.mod.json") {
 		expand(props)
 		// The 26.x probe has no mixins yet (the template stays valid JSON for Loom, which reads it for the refmap)
-		// 26.x: its own Fabric mixins, no viewers' plugins yet
-		if (modern) filter { line -> if (line.contains("compat.")) "" else line.replace("\"enchantingtablestyles.fabric.mixins.json\"",
+		// 26.x: its own Fabric mixins, no EMI plugin
+		if (modern) filter { line -> if (line.contains("compat.emi")) "" else line.replace("\"enchantingtablestyles.fabric.mixins.json\"",
 			"\"enchantingtablestyles.fabric26.mixins.json\", \"enchantingtablestyles.mixins26.json\"") }
 	}
 	// 26.x builds no light stain (a developer's tool): its atlas source type is not registered there

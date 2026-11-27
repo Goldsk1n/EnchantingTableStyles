@@ -34,7 +34,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 @JeiPlugin
 public final class StylesJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID = Ids.id("jei");
-    /** For the developer's checks only (Ids.DEV_TOOLS): opens the table's recipes. */
+    /** For the developer's checks only (opening the table's recipes). */
     private static IJeiRuntime runtime;
 
     @Override
@@ -54,7 +54,12 @@ public final class StylesJeiPlugin implements IModPlugin {
             for (ItemStack input : display.inputs()) {
                 ingredients.add(exactly(input));
             }
-            //? if >=1.21 {
+            //? if >=26 {
+            /*recipes.add(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                    Ids.id("jei/" + display.id())), new ShapelessRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(false),
+                    new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, "enchantingtablestyles"),
+                    net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(display.output()), ingredients)));
+            *///?} else if >=1.21 {
             recipes.add(new RecipeHolder<>(Ids.id("jei/" + display.id()),
                     new ShapelessRecipe("enchantingtablestyles", CraftingBookCategory.MISC, display.output(), ingredients)));
             //?} else {
@@ -71,9 +76,15 @@ public final class StylesJeiPlugin implements IModPlugin {
 
     /** The stack as an ingredient with its paint, so a styled table shows as styled (each loader has its own kind). */
     private static Ingredient exactly(ItemStack input) {
-        //? if neoforge {
+        //? if neoforge && >=26 {
+        /*return input.getComponentsPatch().isEmpty() ? Ingredient.of(input.getItem())
+                : net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, input);
+        *///?} else if neoforge {
         return input.getComponentsPatch().isEmpty() ? Ingredient.of(input) : net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, input);
-        //?} else if fabric {
+        //?} else if fabric && >=26 {
+        /*return input.getComponentsPatch().isEmpty() ? Ingredient.of(input.getItem())
+                : net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients.components(input);
+        *///?} else if fabric {
         /*return input.getComponentsPatch().isEmpty() ? Ingredient.of(input)
                 : net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients.components(input);
         *///?} else {
@@ -83,12 +94,10 @@ public final class StylesJeiPlugin implements IModPlugin {
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
-        if (Ids.DEV_TOOLS) {
-            runtime = jeiRuntime;
-        }
+        runtime = jeiRuntime;
     }
 
-    /** Dev only: opens JEI on the enchanting table's recipes (client thread); false when JEI has no runtime yet. */
+    /** For checks: opens JEI on the enchanting table's recipes (client thread); false when JEI has no runtime yet. */
     public static boolean showTable() {
         if (runtime == null) {
             return false;
