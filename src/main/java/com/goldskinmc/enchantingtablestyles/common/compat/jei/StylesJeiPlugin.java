@@ -1,4 +1,4 @@
-package com.goldskinmc.enchantingtablestyles.neoforge.compat.jei;
+package com.goldskinmc.enchantingtablestyles.common.compat.jei;
 
 import com.goldskinmc.enchantingtablestyles.common.Ids;
 import com.goldskinmc.enchantingtablestyles.common.Log;
@@ -20,14 +20,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
+//? if >=1.21 {
+import net.minecraft.world.item.crafting.RecipeHolder;
+//?}
 
 /**
  * Shows JEI the part recipe, which as a special recipe it cannot list by itself: each craft as plain shapeless crafting
  * (common.PartDisplays), and an information page on the enchanting table for the clicks. JEI finds this class by its
- * annotation and only when it is installed; nothing else refers to it.
+ * annotation (Forge, NeoForge) or the jei_mod_plugin entrypoint (Fabric), and only when it is installed; nothing else
+ * refers to it.
  */
 @JeiPlugin
 public final class StylesJeiPlugin implements IModPlugin {
@@ -42,21 +44,41 @@ public final class StylesJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        //? if >=1.21 {
         List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
+        //?} else {
+        /*List<CraftingRecipe> recipes = new ArrayList<>();
+        *///?}
         for (PartDisplays.Display display : PartDisplays.all()) {
             NonNullList<Ingredient> ingredients = NonNullList.create();
             for (ItemStack input : display.inputs()) {
-                // With its components, so a styled table shows as styled
-                ingredients.add(input.getComponentsPatch().isEmpty() ? Ingredient.of(input) : DataComponentIngredient.of(false, input));
+                ingredients.add(exactly(input));
             }
+            //? if >=1.21 {
             recipes.add(new RecipeHolder<>(Ids.id("jei/" + display.id()),
                     new ShapelessRecipe("enchantingtablestyles", CraftingBookCategory.MISC, display.output(), ingredients)));
+            //?} else {
+            /*recipes.add(new ShapelessRecipe(Ids.id("jei/" + display.id()), "enchantingtablestyles", CraftingBookCategory.MISC, display.output(),
+                    ingredients));
+            *///?}
         }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
         registration.addIngredientInfo(new ItemStack(Items.ENCHANTING_TABLE), VanillaTypes.ITEM_STACK,
                 Component.translatable("enchantingtablestyles.info.clicks"), Component.translatable("enchantingtablestyles.info.crafts"),
                 Component.translatable("enchantingtablestyles.info.back"));
         Log.LOGGER.info("Enchanting Table Styles: {} crafts shown in JEI", recipes.size());
+    }
+
+    /** The stack as an ingredient with its paint, so a styled table shows as styled (each loader has its own kind). */
+    private static Ingredient exactly(ItemStack input) {
+        //? if neoforge {
+        return input.getComponentsPatch().isEmpty() ? Ingredient.of(input) : net.neoforged.neoforge.common.crafting.DataComponentIngredient.of(false, input);
+        //?} else if fabric {
+        /*return input.getComponentsPatch().isEmpty() ? Ingredient.of(input)
+                : net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients.components(input);
+        *///?} else {
+        /*return input.hasTag() ? net.minecraftforge.common.crafting.StrictNBTIngredient.of(input) : Ingredient.of(input);
+        *///?}
     }
 
     @Override

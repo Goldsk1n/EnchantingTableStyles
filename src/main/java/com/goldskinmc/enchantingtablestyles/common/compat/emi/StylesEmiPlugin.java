@@ -1,4 +1,4 @@
-package com.goldskinmc.enchantingtablestyles.neoforge.compat.emi;
+package com.goldskinmc.enchantingtablestyles.common.compat.emi;
 
 import com.goldskinmc.enchantingtablestyles.common.Ids;
 import com.goldskinmc.enchantingtablestyles.common.Log;
@@ -18,7 +18,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * Shows EMI the part recipe (common.PartDisplays) as shapeless crafting, and an information page on the enchanting table
- * for the clicks. EMI finds this class by its annotation and only when it is installed; nothing else refers to it.
+ * for the clicks. EMI finds this class by its annotation (Forge, NeoForge) or the emi entrypoint (Fabric), and only when it
+ * is installed; nothing else refers to it.
  */
 @EmiEntrypoint
 public final class StylesEmiPlugin implements EmiPlugin {

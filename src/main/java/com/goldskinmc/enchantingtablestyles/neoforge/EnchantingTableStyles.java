@@ -5,6 +5,7 @@ import com.goldskinmc.enchantingtablestyles.common.ChunkPaint;
 import com.goldskinmc.enchantingtablestyles.common.Ids;
 import com.goldskinmc.enchantingtablestyles.common.ItemPaint;
 import com.goldskinmc.enchantingtablestyles.common.PaintNetwork;
+import com.goldskinmc.enchantingtablestyles.common.PartRecipe;
 import com.goldskinmc.enchantingtablestyles.common.Platform;
 import com.goldskinmc.enchantingtablestyles.common.ScraperItem;
 import java.util.function.Supplier;
@@ -43,7 +44,7 @@ public final class EnchantingTableStyles implements Platform {
 
     /** A block item crafted with a dye or a material's item: that part changed (common.DyeParts.craft); data/enchantingtablestyles/recipe/part.json. */
     public static final Supplier<net.minecraft.world.item.crafting.RecipeSerializer<PartRecipe>> PART = RECIPE_SERIALIZERS.register("part",
-            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(PartRecipe::new));
+            () -> PartRecipe.SERIALIZER = new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(PartRecipe::new));
 
     static {
         // Paint carried by an item: a painted block's six faces, or one colour on a plain item

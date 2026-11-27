@@ -15,6 +15,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(prop("java").toInt())
 
 repositories {
 	mavenCentral()
+	maven("https://api.modrinth.com/maven") { name = "Modrinth"; content { includeGroup("maven.modrinth") } }
 }
 
 
@@ -55,6 +56,15 @@ legacyForge {
 
 dependencies {
 	annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+	// Recipe viewers (optional): their plugin APIs for common/compat, which show the part recipe. Dev runs load one with
+	// -Pdev_jei=true or -Pdev_emi=true; never shipped
+	modCompileOnly("maven.modrinth:jei:PzfJbKrm") { isTransitive = false }
+	modCompileOnly("maven.modrinth:emi:Axuu9I9R") { isTransitive = false }
+	if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+		modRuntimeOnly("maven.modrinth:jei:PzfJbKrm") { isTransitive = false }
+		modRuntimeOnly("maven.modrinth:mezzconfig:wcPo3ErK") { isTransitive = false } // JEI's own config library
+	}
+	if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) modRuntimeOnly("maven.modrinth:emi:Axuu9I9R") { isTransitive = false }
 	// The core's tests run on every node (each version's Java and libraries)
 	testImplementation(platform("org.junit:junit-bom:5.11.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
@@ -83,6 +93,8 @@ tasks.processResources {
 	)
 	inputs.properties(props)
 	filesMatching("META-INF/mods.toml") { expand(props) }
+	// 1.20.1 reads recipes from data/<namespace>/recipes (1.21 renamed the folder recipe)
+	filesMatching("data/*/recipe/**") { path = path.replace("/recipe/", "/recipes/") }
 	// The shared mixin config names Forge's refmap here only (the other loaders need none)
 	filesMatching("enchantingtablestyles.mixins.json") {
 		filter { line -> if (line.contains("\"compatibilityLevel\"")) "$line\n  \"refmap\": \"enchantingtablestyles.refmap.json\"," else line }

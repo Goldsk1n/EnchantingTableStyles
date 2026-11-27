@@ -15,6 +15,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(prop("java").toInt())
 
 repositories {
 	maven("https://maven.parchmentmc.org") { name = "ParchmentMC" }
+	maven("https://api.modrinth.com/maven") { name = "Modrinth"; content { includeGroup("maven.modrinth") } }
 }
 
 sourceSets.main {
@@ -45,6 +46,17 @@ dependencies {
 	}
 	modImplementation("net.fabricmc:fabric-loader:${prop("deps.fabric_loader")}")
 	modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric_api")}")
+	if (!modern) {
+		// Recipe viewers (optional): their plugin APIs for common/compat, which show the part recipe. Dev runs load one with
+		// -Pdev_jei=true or -Pdev_emi=true; never shipped
+		modCompileOnly("maven.modrinth:jei:rgEqZub8") { isTransitive = false }
+		modCompileOnly("maven.modrinth:emi:on5GT1qh") { isTransitive = false }
+		if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+		modRuntimeOnly("maven.modrinth:jei:rgEqZub8") { isTransitive = false }
+		modRuntimeOnly("maven.modrinth:mezzconfig:kgMiIa84") { isTransitive = false } // JEI's own config library
+	}
+		if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) modRuntimeOnly("maven.modrinth:emi:on5GT1qh") { isTransitive = false }
+	}
 
 	// The core's tests run on every node (each version's Java and libraries)
 	testImplementation(platform("org.junit:junit-bom:5.11.4"))
@@ -55,6 +67,9 @@ dependencies {
 tasks.test {
 	useJUnitPlatform()
 }
+
+// The dedicated server keeps a folder of its own, apart from the client's run/
+loom.runs.named("server") { runDir("run-server") }
 
 tasks.processResources {
 	val pkg = if (modern) "modern" else "legacy"
@@ -70,7 +85,7 @@ tasks.processResources {
 	filesMatching("fabric.mod.json") {
 		expand(props)
 		// The 26.x probe has no mixins yet (the template stays valid JSON for Loom, which reads it for the refmap)
-		if (modern) filter { line -> if (line.contains("enchantingtablestyles.fabric.mixins.json")) "" else line }
+		if (modern) filter { line -> if (line.contains("enchantingtablestyles.fabric.mixins.json") || line.contains("compat.")) "" else line }
 	}
 	dependsOn("stonecutterGenerate")
 }

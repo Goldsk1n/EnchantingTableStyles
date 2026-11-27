@@ -66,12 +66,22 @@ public final class ClientEvents implements ClientPlatform {
             }
         });
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientPaint.clear());
-        MinecraftForge.EVENT_BUS.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(Commands.literal("enchantingtablestyles_client")
-                .then(Commands.literal("approach").then(Commands.argument("which", StringArgumentType.word()).executes(c -> {
-                    setApproach(RenderSettings.Approach.valueOf(StringArgumentType.getString(c, "which").toUpperCase()));
-                    c.getSource().sendSuccess(() -> Component.literal("Approach " + RenderSettings.approach), false);
-                    return 1;
-                })))));
+        // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.ItemTooltipEvent e) -> {
+            e.getToolTip().addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(e.getItemStack()));
+            Component hint = com.goldskinmc.enchantingtablestyles.common.DyeParts.hint(e.getItemStack());
+            if (hint != null) {
+                e.getToolTip().add(hint);
+            }
+        });
+        if (com.goldskinmc.enchantingtablestyles.common.Ids.DEV_TOOLS) {
+            MinecraftForge.EVENT_BUS.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(Commands.literal("enchantingtablestyles_client")
+                    .then(Commands.literal("approach").then(Commands.argument("which", StringArgumentType.word()).executes(c -> {
+                        setApproach(RenderSettings.Approach.valueOf(StringArgumentType.getString(c, "which").toUpperCase()));
+                        c.getSource().sendSuccess(() -> Component.literal("Approach " + RenderSettings.approach), false);
+                        return 1;
+                    })))));
+        }
     }
 
     public static void setApproach(RenderSettings.Approach approach) {
