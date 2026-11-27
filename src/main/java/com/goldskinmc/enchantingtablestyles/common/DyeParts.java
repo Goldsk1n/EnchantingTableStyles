@@ -78,7 +78,7 @@ public final class DyeParts {
 
     @Nullable
     private static InteractionResult dye(Player player, InteractionHand hand, BlockPos pos, Dyeable.Part part, String dye, ItemStack stack) {
-        if (!player.mayBuild()) {
+        if (!player.mayBuild() || !Platform.get().partEnabled(part.area())) {
             return null;
         }
         if (!(player.level() instanceof ServerLevel level)) {
@@ -114,6 +114,40 @@ public final class DyeParts {
         *///?}
     }
 
+    /**
+     * What a styled item's parts are, one grey line each ("Cover: Blue"): the item's icon cannot show the book, which only a
+     * placed table draws, so a cover craft's result would look like its input. Empty for an item without paint on parts.
+     */
+    public static List<net.minecraft.network.chat.Component> styleLines(ItemStack stack) {
+        List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+        ItemPaint paint = ItemPaint.get(stack);
+        if (paint == null || !(stack.getItem() instanceof BlockItem)) {
+            return lines;
+        }
+        int[] array = paint.array();
+        String[][] parts = {{"cloth", "cloth"}, {Dyeable.BOOK_COVER.area(), "cover"}, {"corners", "corners"},
+                {com.goldskinmc.enchantingtablestyles.core.Variants.BASE_AREA, "base"}};
+        for (String[] part : parts) {
+            int value = Paint.area(array, Paint.areaKey(part[0]));
+            if (!Paint.present(value)) {
+                continue;
+            }
+            net.minecraft.network.chat.Component name;
+            if (Paint.isDye(value)) {
+                name = net.minecraft.network.chat.Component.translatable("color.minecraft." + Paint.dyeName(value));
+            } else if (Paint.isMasonry(value)) {
+                name = BuiltInRegistries.BLOCK.get(Ids.vanilla(Paint.materialName(value))).getName();
+            } else if (Paint.finish(value) == Paint.Finish.MATERIAL) {
+                name = net.minecraft.network.chat.Component.translatable("enchantingtablestyles.material." + Paint.materialName(value));
+            } else {
+                continue;
+            }
+            lines.add(net.minecraft.network.chat.Component.translatable("enchantingtablestyles.part." + part[1], name)
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        return lines;
+    }
+
     /** The tooltip hint on a block item whose block has parts (the enchanting table), or null. */
     @Nullable
     public static net.minecraft.network.chat.Component hint(ItemStack stack) {
@@ -125,7 +159,36 @@ public final class DyeParts {
                 && MaterialParts.stonePartOf(id.getPath()) == null)) {
             return null;
         }
-        return net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint.parts").withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
+        // Only the parts the pack leaves on, in the order a player meets them: cloth, cover, corners, base
+        java.util.List<String> pieces = new java.util.ArrayList<>();
+        Platform platform = Platform.get();
+        boolean cloth = platform.partEnabled("cloth");
+        boolean cover = platform.partEnabled(Dyeable.BOOK_COVER.area());
+        if (cloth) {
+            pieces.add(cover ? "cloth_cover" : "cloth");
+        } else if (cover) {
+            pieces.add("cover");
+        }
+        if (platform.partEnabled("corners")) {
+            pieces.add("corners");
+        }
+        if (platform.partEnabled(com.goldskinmc.enchantingtablestyles.core.Variants.BASE_AREA)) {
+            pieces.add("base");
+        }
+        if (pieces.isEmpty()) {
+            return null;
+        }
+        net.minecraft.network.chat.MutableComponent list = net.minecraft.network.chat.Component.empty();
+        for (int i = 0; i < pieces.size(); i++) {
+            if (i > 0) {
+                list.append(i == pieces.size() - 1
+                        ? net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint.or")
+                        : net.minecraft.network.chat.Component.literal(", "));
+            }
+            list.append(net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint." + pieces.get(i)));
+        }
+        return net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint.parts", list)
+                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
     }
 
     /** The masonry a crafting item stands for (a deepslate block is deepslate; obsidian too), or null. */
@@ -199,6 +262,9 @@ public final class DyeParts {
             if (coverDye == null) {
                 return null;
             }
+            if (!Platform.get().partEnabled(Dyeable.BOOK_COVER.area())) {
+                return null;
+            }
             next = Dyeable.dyed(now, Dyeable.BOOK_COVER, coverDye);
         } else if (changer == null) {
             return null;
@@ -208,10 +274,16 @@ public final class DyeParts {
             if (part == null) {
                 return null;
             }
+            if (!Platform.get().partEnabled(part.area())) {
+                return null;
+            }
             next = Dyeable.dyed(now, part, dye);
         } else if (materialOf(changer) != null) {
             MaterialParts.Part part = materialPartOf(item.getBlock());
             if (part == null) {
+                return null;
+            }
+            if (!Platform.get().partEnabled(part.area())) {
                 return null;
             }
             next = MaterialParts.swapped(now, part, materialOf(changer));
@@ -219,6 +291,9 @@ public final class DyeParts {
             ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(item.getBlock());
             MaterialParts.Part part = blockId.getNamespace().equals("minecraft") ? MaterialParts.stonePartOf(blockId.getPath()) : null;
             if (part == null) {
+                return null;
+            }
+            if (!Platform.get().partEnabled(part.area())) {
                 return null;
             }
             next = MaterialParts.swapped(now, part, stoneOf(changer));

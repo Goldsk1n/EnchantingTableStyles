@@ -70,6 +70,7 @@ public final class ClientEvents implements ClientPlatform {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> ClientPaint.clear());
         // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, e -> {
+            e.getToolTip().addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(e.getItemStack()));
             Component hint = com.goldskinmc.enchantingtablestyles.common.DyeParts.hint(e.getItemStack());
             if (hint != null) {
                 e.getToolTip().add(hint);

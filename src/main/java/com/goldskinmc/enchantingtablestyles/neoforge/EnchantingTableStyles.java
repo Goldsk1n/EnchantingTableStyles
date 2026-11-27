@@ -66,6 +66,7 @@ public final class EnchantingTableStyles implements Platform {
     public EnchantingTableStyles(IEventBus modBus, ModContainer container) {
         Platform.set(this);
         container.registerConfig(ModConfig.Type.CLIENT, StylesConfig.SPEC);
+        container.registerConfig(ModConfig.Type.COMMON, StylesConfig.COMMON_SPEC);
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
@@ -112,6 +113,11 @@ public final class EnchantingTableStyles implements Platform {
     @Override
     public void removeChunkPaint(LevelChunk chunk) {
         chunk.removeData(CHUNK_PAINT);
+    }
+
+    @Override
+    public boolean partEnabled(String area) {
+        return StylesConfig.partEnabled(area);
     }
 
     @Override

@@ -21,6 +21,14 @@ public interface Platform {
 
     void sendToPlayer(ServerPlayer player, PaintNetwork.PaintPayload payload);
 
+    /**
+     * Whether players may change this part of a block (its area's name: cloth, cover, corners, obsidian for the base), by
+     * the pack's config; a part switched off keeps what it has and takes no dye, material or stone.
+     */
+    default boolean partEnabled(String area) {
+        return true;
+    }
+
     static Platform get() {
         return Holder.instance;
     }

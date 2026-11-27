@@ -1,0 +1,78 @@
+package com.goldskinmc.enchantingtablestyles.neoforge.compat.jei;
+
+import com.goldskinmc.enchantingtablestyles.common.Ids;
+import com.goldskinmc.enchantingtablestyles.common.Log;
+import com.goldskinmc.enchantingtablestyles.common.PartDisplays;
+import java.util.ArrayList;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
+
+/**
+ * Shows JEI the part recipe, which as a special recipe it cannot list by itself: each craft as plain shapeless crafting
+ * (common.PartDisplays), and an information page on the enchanting table for the clicks. JEI finds this class by its
+ * annotation and only when it is installed; nothing else refers to it.
+ */
+@JeiPlugin
+public final class StylesJeiPlugin implements IModPlugin {
+    private static final ResourceLocation UID = Ids.id("jei");
+    /** For the developer's checks only (Ids.DEV_TOOLS): opens the table's recipes. */
+    private static IJeiRuntime runtime;
+
+    @Override
+    public ResourceLocation getPluginUid() {
+        return UID;
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
+        for (PartDisplays.Display display : PartDisplays.all()) {
+            NonNullList<Ingredient> ingredients = NonNullList.create();
+            for (ItemStack input : display.inputs()) {
+                // With its components, so a styled table shows as styled
+                ingredients.add(input.getComponentsPatch().isEmpty() ? Ingredient.of(input) : DataComponentIngredient.of(false, input));
+            }
+            recipes.add(new RecipeHolder<>(Ids.id("jei/" + display.id()),
+                    new ShapelessRecipe("enchantingtablestyles", CraftingBookCategory.MISC, display.output(), ingredients)));
+        }
+        registration.addRecipes(RecipeTypes.CRAFTING, recipes);
+        registration.addIngredientInfo(new ItemStack(Items.ENCHANTING_TABLE), VanillaTypes.ITEM_STACK,
+                Component.translatable("enchantingtablestyles.info.clicks"), Component.translatable("enchantingtablestyles.info.crafts"),
+                Component.translatable("enchantingtablestyles.info.back"));
+        Log.LOGGER.info("Enchanting Table Styles: {} crafts shown in JEI", recipes.size());
+    }
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
+        if (Ids.DEV_TOOLS) {
+            runtime = jeiRuntime;
+        }
+    }
+
+    /** Dev only: opens JEI on the enchanting table's recipes (client thread); false when JEI has no runtime yet. */
+    public static boolean showTable() {
+        if (runtime == null) {
+            return false;
+        }
+        runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
+                .createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.ENCHANTING_TABLE)));
+        return true;
+    }
+}

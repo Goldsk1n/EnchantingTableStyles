@@ -59,6 +59,16 @@ neoForge {
 }
 
 dependencies {
+	// Recipe viewers (optional): their plugin APIs for neoforge/compat, which show the part recipe. Dev runs load one with
+	// -Pdev_jei=true or -Pdev_emi=true; never shipped
+	compileOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
+	compileOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
+	if (providers.gradleProperty("dev_jei").getOrElse("false").toBoolean()) {
+		runtimeOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
+	}
+	if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) {
+		runtimeOnly("maven.modrinth:emi:5sIPA1To") { isTransitive = false }
+	}
 	testImplementation(platform("org.junit:junit-bom:5.11.4"))
 	testImplementation("org.junit.jupiter:junit-jupiter")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
