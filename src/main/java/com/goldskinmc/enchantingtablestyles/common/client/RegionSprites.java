@@ -2,6 +2,7 @@ package com.goldskinmc.enchantingtablestyles.common.client;
 
 import com.goldskinmc.enchantingtablestyles.common.Ids;
 import com.goldskinmc.enchantingtablestyles.common.Log;
+import com.goldskinmc.enchantingtablestyles.core.AreaByColour;
 import com.goldskinmc.enchantingtablestyles.core.Lift;
 import com.goldskinmc.enchantingtablestyles.core.Leather;
 import com.goldskinmc.enchantingtablestyles.core.Paint;
@@ -232,8 +233,23 @@ public final class RegionSprites implements SpriteSource {
             root = JsonParser.parseReader(in).getAsJsonObject();
         }
         Optional<Resource> textureFile = resources.getResource(texture.withPath(p -> "textures/" + p + ".png"));
-        Optional<Resource> maskFile = resources.getResource(Ids.of(id.getNamespace(), "regions/" + id.getPath() + ".png"));
-        if (textureFile.isEmpty() || maskFile.isEmpty()) {
+        // "like": a texture of a resource pack's own (Better Enchanting Table's rug) takes its areas by colour from a
+        // vanilla texture's, through that texture's mask
+        ResourceLocation reference = texture;
+        String maskPath = id.getPath();
+        if (root.has("like")) {
+            String like = root.get("like").getAsString();
+            int colon = like.indexOf(':');
+            reference = colon < 0 ? Ids.vanilla(like) : Ids.of(like.substring(0, colon), like.substring(colon + 1));
+            maskPath = reference.getNamespace() + "/" + reference.getPath();
+        }
+        Optional<Resource> maskFile = resources.getResource(Ids.of(id.getNamespace(), "regions/" + maskPath + ".png"));
+        List<Resource> referenceStack = resources.getResourceStack(reference.withPath(p -> "textures/" + p + ".png"));
+        if (textureFile.isEmpty() && !reference.equals(texture)) {
+            // A pack's own texture, and that pack is not on
+            return null;
+        }
+        if (textureFile.isEmpty() || maskFile.isEmpty() || referenceStack.isEmpty()) {
             Log.LOGGER.warn("Enchanting Table Styles: area mask for {} has no texture or no mask image", texture);
             return null;
         }
@@ -277,28 +293,68 @@ public final class RegionSprites implements SpriteSource {
             root.getAsJsonObject("materials").entrySet().forEach(e -> materials.put(e.getKey(), e.getValue().getAsString()));
         }
         try (InputStream tin = textureFile.get().open(); NativeImage tex = NativeImage.read(tin);
-             InputStream min = maskFile.get().open(); NativeImage mask = NativeImage.read(min)) {
+             InputStream min = maskFile.get().open(); NativeImage mask = NativeImage.read(min);
+             InputStream rin = referenceStack.get(0).open(); NativeImage vanilla = NativeImage.read(rin)) {
             int w = tex.getWidth();
             int h = Math.min(tex.getHeight(), w);
-            int mw = mask.getWidth();
-            int mh = Math.min(mask.getHeight(), mw);
             int[] pixels = new int[w * h];
-            int[] area = new int[w * h];
-            int[] groups = new int[w * h];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     pixels[y * w + x] = tex.getPixelRGBA(x, y);
-                    int m = mask.getPixelRGBA(x * mw / w, y * mh / h);
-                    int rgb = ((m & 0xFF) << 16) | (m & 0xFF00) | ((m >> 16) & 0xFF);
-                    int group = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
-                    groups[y * w + x] = group;
-                    area[y * w + x] = group < 0 ? -1 : names.indexOf(areaOf(groupNames.get(group)));
                 }
+            }
+            int rw = vanilla.getWidth();
+            int rh = Math.min(vanilla.getHeight(), rw);
+            int[] referencePixels = new int[rw * rh];
+            for (int y = 0; y < rh; y++) {
+                for (int x = 0; x < rw; x++) {
+                    referencePixels[y * rw + x] = vanilla.getPixelRGBA(x, y);
+                }
+            }
+            boolean like = !reference.equals(texture);
+            int[] groups;
+            if (!like && (rw != w || rh != h || java.util.Arrays.equals(pixels, referencePixels))) {
+                // Vanilla's art, or a pack's at another size (kept to vanilla's layout, as HD packs mostly are): the mask scaled
+                groups = maskGroups(mask, w, h, byColour);
+            } else {
+                // A pack redrew it at vanilla's size (Better Enchanting Table's longer drape), or it is a pack's own texture:
+                // areas by colour, from vanilla's pixels in each area
+                int[] referenceGroups = maskGroups(mask, rw, rh, byColour);
+                groups = AreaByColour.groups(argb(pixels), argb(referencePixels), referenceGroups, !like);
+                Log.LOGGER.info("Enchanting Table Styles: {} differs from vanilla's {} (a resource pack): its areas found by colour", texture, reference);
+            }
+            int[] area = new int[w * h];
+            for (int i = 0; i < area.length; i++) {
+                area[i] = groups[i] < 0 ? -1 : names.indexOf(areaOf(groupNames.get(groups[i])));
             }
             int[] keys = names.stream().mapToInt(Paint::areaKey).toArray();
             return new Built(new Mask(texture, w, h, area, List.copyOf(names), keys, Map.copyOf(materials), Map.copyOf(mains), Map.copyOf(dyes), Map.copyOf(fills)), pixels,
                     groups, List.copyOf(groupNames), java.util.Set.copyOf(leather), Map.copyOf(groupLimits));
         }
+    }
+
+    /** Each pixel's shade group at {@code w} x {@code h}, from the mask image scaled to that size. */
+    private static int[] maskGroups(NativeImage mask, int w, int h, Map<Integer, Integer> byColour) {
+        int mw = mask.getWidth();
+        int mh = Math.min(mask.getHeight(), mw);
+        int[] groups = new int[w * h];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int m = mask.getPixelRGBA(x * mw / w, y * mh / h);
+                int rgb = ((m & 0xFF) << 16) | (m & 0xFF00) | ((m >> 16) & 0xFF);
+                groups[y * w + x] = ((m >>> 24) & 0xFF) < 128 ? -1 : byColour.getOrDefault(rgb, -1);
+            }
+        }
+        return groups;
+    }
+
+    /** NativeImage's ABGR pixels as ARGB. */
+    private static int[] argb(int[] abgr) {
+        int[] out = new int[abgr.length];
+        for (int i = 0; i < abgr.length; i++) {
+            out[i] = (abgr[i] & 0xFF000000) | abgrToRgb(abgr[i]);
+        }
+        return out;
     }
 
     /** The area a sidecar region names: "cover/lining" is a shade group of "cover". */

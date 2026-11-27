@@ -4,7 +4,6 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +29,7 @@ public final class BookHit {
         for (double t = 0; t <= reach; t += 0.25) {
             BlockPos at = BlockPos.containing(eye.add(dir.scale(t)));
             for (BlockPos pos : new BlockPos[] {at, at.below()}) {
-                if (level.getBlockState(pos).is(Blocks.ENCHANTING_TABLE)) {
+                if ("enchanting_table".equals(DyeParts.standsFor(level.getBlockState(pos).getBlock()))) {
                     tables.add(pos.immutable());
                 }
             }

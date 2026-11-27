@@ -39,10 +39,25 @@ public final class DyeParts {
         return stack.getItem() instanceof DyeItem dye ? dye.getDyeColor().getName() : null;
     }
 
+    /**
+     * The vanilla block a block is or stands in for ("enchanting_table"), or null: a block of minecraft's own, or one
+     * of another mod's whose item is vanilla's. Easy Magic gives the vanilla item a block of its own
+     * (easymagic:enchanting_table, keeping the table's items) and turns placed tables into it; it is still the table.
+     */
+    @Nullable
+    public static String standsFor(Block block) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        if (id.getNamespace().equals("minecraft")) {
+            return id.getPath();
+        }
+        ResourceLocation item = BuiltInRegistries.ITEM.getKey(block.asItem());
+        return item.getNamespace().equals("minecraft") && !item.getPath().equals("air") ? item.getPath() : null;
+    }
+
     @Nullable
     static Dyeable.Part partOf(Block block) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        return id.getNamespace().equals("minecraft") ? Dyeable.of(id.getPath()) : null;
+        String name = standsFor(block);
+        return name == null ? null : Dyeable.of(name);
     }
 
     /**
@@ -154,9 +169,8 @@ public final class DyeParts {
         if (!(stack.getItem() instanceof BlockItem item)) {
             return null;
         }
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(item.getBlock());
-        if (!id.getNamespace().equals("minecraft") || (Dyeable.of(id.getPath()) == null && MaterialParts.of(id.getPath()) == null
-                && MaterialParts.stonePartOf(id.getPath()) == null)) {
+        String name = standsFor(item.getBlock());
+        if (name == null || (Dyeable.of(name) == null && MaterialParts.of(name) == null && MaterialParts.stonePartOf(name) == null)) {
             return null;
         }
         // Only the parts the pack leaves on, in the order a player meets them: cloth, cover, corners, base
@@ -247,8 +261,7 @@ public final class DyeParts {
         int[] now = paint == null ? null : paint.array();
         int[] next;
         if (book != null) {
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(item.getBlock());
-            if (!blockId.getNamespace().equals("minecraft") || !blockId.getPath().equals(Dyeable.BOOK_COVER.block())) {
+            if (!Dyeable.BOOK_COVER.block().equals(standsFor(item.getBlock()))) {
                 return null;
             }
             Integer bookColour = bookColour(book);
@@ -288,8 +301,8 @@ public final class DyeParts {
             }
             next = MaterialParts.swapped(now, part, materialOf(changer));
         } else {
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(item.getBlock());
-            MaterialParts.Part part = blockId.getNamespace().equals("minecraft") ? MaterialParts.stonePartOf(blockId.getPath()) : null;
+            String name = standsFor(item.getBlock());
+            MaterialParts.Part part = name == null ? null : MaterialParts.stonePartOf(name);
             if (part == null) {
                 return null;
             }
@@ -313,7 +326,7 @@ public final class DyeParts {
 
     @Nullable
     static MaterialParts.Part materialPartOf(Block block) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        return id.getNamespace().equals("minecraft") ? MaterialParts.of(id.getPath()) : null;
+        String name = standsFor(block);
+        return name == null ? null : MaterialParts.of(name);
     }
 }

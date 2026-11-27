@@ -1,0 +1,16 @@
+{
+  "like": "minecraft:block/enchanting_table_top",
+  "regions": {
+    "cloth": "#FF0000",
+    "corners": "#00FFFF"
+  },
+  "materials": {
+    "corners": "diamond"
+  },
+  "main": {
+    "cloth": "#A22929"
+  },
+  "dyes": {
+    "cloth": "red"
+  }
+}

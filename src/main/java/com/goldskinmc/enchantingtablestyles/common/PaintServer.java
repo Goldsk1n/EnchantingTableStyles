@@ -134,7 +134,8 @@ public final class PaintServer {
 
     /** A drop that is the broken block's own item takes its paint. */
     public static void paintDrop(ItemStack stack, Block block, int[] faces) {
-        if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() == block) {
+        // Its own item: also a table placed before Easy Magic, which drops the vanilla item now placing Easy Magic's block
+        if (stack.getItem() instanceof BlockItem blockItem && (blockItem.getBlock() == block || blockItem == block.asItem())) {
             ItemPaint.set(stack, ItemPaint.of(faces));
         }
     }

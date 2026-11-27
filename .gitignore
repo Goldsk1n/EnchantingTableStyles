@@ -10,3 +10,5 @@ versions/*/run-server/
 out/
 build-*.log
 boot_check.sh
+compat-mods/
+versions/*/*.log
