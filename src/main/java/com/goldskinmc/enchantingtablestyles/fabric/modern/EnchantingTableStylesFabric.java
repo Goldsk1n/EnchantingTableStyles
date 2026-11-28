@@ -8,12 +8,10 @@ import com.goldskinmc.enchantingtablestyles.common.PaintNetwork;
 import com.goldskinmc.enchantingtablestyles.common.PaintServer;
 import com.goldskinmc.enchantingtablestyles.common.PartRecipe;
 import com.goldskinmc.enchantingtablestyles.common.Platform;
-import com.goldskinmc.enchantingtablestyles.common.VariantNames;
 import com.goldskinmc.enchantingtablestyles.fabric.StylesConfig;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -26,8 +24,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
 
@@ -59,9 +55,6 @@ public final class EnchantingTableStylesFabric implements ModInitializer, Platfo
                 PaintServer.itemAppeared(drop, level);
             }
         });
-        // The crafted looks right after the vanilla table they are made from
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.insertAfter(Items.ENCHANTING_TABLE,
-                VariantNames.enchantingTables()));
         // A dye on a block's dyeable part (both sides: the client only says it was handled)
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (player.isSpectator()) {

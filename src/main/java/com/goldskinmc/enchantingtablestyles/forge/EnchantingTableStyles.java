@@ -62,14 +62,6 @@ public final class EnchantingTableStyles implements Platform {
                 event.accept(BRUSH.get());
                 event.accept(SCRAPER.get());
             }
-            // The crafted looks right after the vanilla table they are made from
-            if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-                java.util.List<net.minecraft.world.item.ItemStack> tables = com.goldskinmc.enchantingtablestyles.common.VariantNames.enchantingTables();
-                for (int i = tables.size() - 1; i >= 0; i--) {
-                    event.getEntries().putAfter(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTING_TABLE), tables.get(i),
-                            net.minecraft.world.item.CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-                }
-            }
         });
     }
 

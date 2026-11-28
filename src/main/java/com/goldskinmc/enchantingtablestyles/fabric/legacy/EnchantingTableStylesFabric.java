@@ -91,9 +91,6 @@ public final class EnchantingTableStylesFabric implements ModInitializer, Platfo
                 entries.accept(SCRAPER);
             });
         }
-        // The crafted looks right after the vanilla table they are made from
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> entries.addAfter(
-                net.minecraft.world.item.Items.ENCHANTING_TABLE, com.goldskinmc.enchantingtablestyles.common.VariantNames.enchantingTables()));
         // With a Brush or Scraper in hand the tool goes first: blocks that open a screen (the enchanting table) would
         // otherwise never let it act
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
