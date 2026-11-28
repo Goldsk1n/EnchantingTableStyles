@@ -56,8 +56,10 @@ public final class BookPaint {
             if (sprite == null) {
                 continue;
             }
+            // 26.x: a later order than vanilla's book (0), since it draws submissions by render type and the cover on the very
+            // same surface lost to the book in some runs (Fabric 26.3, Nov 28)
             //? if >=26 {
-            /*collector.submitModel(model, state, pose, RenderTypes.entityCutout(sprite.atlasLocation()), light, overlay, -1, sprite, 0);
+            /*collector.order(1).submitModel(model, state, pose, RenderTypes.entityCutout(sprite.atlasLocation()), light, overlay, -1, sprite, 0);
             *///?} else if >=1.21 {
             model.render(pose, sprite.wrap(buffers.getBuffer(RenderType.entityCutout(sprite.atlasLocation()))), light, overlay, -1);
             //?} else {
