@@ -11,7 +11,6 @@ import com.goldskinmc.enchantingtablestyles.core.ClientPaint;
 import com.goldskinmc.enchantingtablestyles.neoforge.StylesConfig;
 import java.util.Map;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -45,14 +44,8 @@ public final class ModernClientEvents implements ClientPlatform {
             }
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> ClientPaint.clear());
-        // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
-        NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> {
-            e.getToolTip().addAll(DyeParts.styleLines(e.getItemStack()));
-            Component hint = DyeParts.hint(e.getItemStack());
-            if (hint != null) {
-                e.getToolTip().add(hint);
-            }
-        });
+        // Which parts are changed and to what (the item's icon cannot show the book); nothing on an unchanged table
+        NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> e.getToolTip().addAll(DyeParts.styleLines(e.getItemStack())));
     }
 
     /** Every block state's model wrapped (last, so other mods' wrappers sit inside ours). */

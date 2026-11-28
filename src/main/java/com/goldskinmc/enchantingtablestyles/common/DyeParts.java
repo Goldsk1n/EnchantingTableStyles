@@ -136,8 +136,9 @@ public final class DyeParts {
     }
 
     /**
-     * What a styled item's parts are, one grey line each ("Cover: Blue"): the item's icon cannot show the book, which only a
-     * placed table draws, so a cover craft's result would look like its input. Empty for an item without paint on parts.
+     * What a styled item's changed parts are, one grey line each ("Book: Blue"), book first: the item's icon cannot show the
+     * book, which only a placed table draws, so a cover craft's result would look like its input. Parts left as drawn get no
+     * line, so an unchanged table's tooltip stays vanilla (owner, Nov 28: no how-to hint either).
      */
     public static List<net.minecraft.network.chat.Component> styleLines(ItemStack stack) {
         List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
@@ -146,7 +147,7 @@ public final class DyeParts {
             return lines;
         }
         int[] array = paint.array();
-        String[][] parts = {{"cloth", "cloth"}, {Dyeable.BOOK_COVER.area(), "cover"}, {"corners", "corners"},
+        String[][] parts = {{Dyeable.BOOK_COVER.area(), "book"}, {"cloth", "cloth"}, {"corners", "corners"},
                 {com.goldskinmc.enchantingtablestyles.core.Variants.BASE_AREA, "base"}};
         for (String[] part : parts) {
             int value = Paint.area(array, Paint.areaKey(part[0]));
@@ -167,48 +168,6 @@ public final class DyeParts {
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
         }
         return lines;
-    }
-
-    /** The tooltip hint on a block item whose block has parts (the enchanting table), or null. */
-    @Nullable
-    public static net.minecraft.network.chat.Component hint(ItemStack stack) {
-        if (!(stack.getItem() instanceof BlockItem item)) {
-            return null;
-        }
-        String name = standsFor(item.getBlock());
-        if (name == null || (Dyeable.of(name) == null && MaterialParts.of(name) == null && MaterialParts.stonePartOf(name) == null)) {
-            return null;
-        }
-        // Only the parts the pack leaves on, in the order a player meets them: cloth, cover, corners, base
-        java.util.List<String> pieces = new java.util.ArrayList<>();
-        Platform platform = Platform.get();
-        boolean cloth = platform.partEnabled("cloth");
-        boolean cover = platform.partEnabled(Dyeable.BOOK_COVER.area());
-        if (cloth) {
-            pieces.add(cover ? "cloth_cover" : "cloth");
-        } else if (cover) {
-            pieces.add("cover");
-        }
-        if (platform.partEnabled("corners")) {
-            pieces.add("corners");
-        }
-        if (platform.partEnabled(com.goldskinmc.enchantingtablestyles.core.Variants.BASE_AREA)) {
-            pieces.add("base");
-        }
-        if (pieces.isEmpty()) {
-            return null;
-        }
-        net.minecraft.network.chat.MutableComponent list = net.minecraft.network.chat.Component.empty();
-        for (int i = 0; i < pieces.size(); i++) {
-            if (i > 0) {
-                list.append(i == pieces.size() - 1
-                        ? net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint.or")
-                        : net.minecraft.network.chat.Component.literal(", "));
-            }
-            list.append(net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint." + pieces.get(i)));
-        }
-        return net.minecraft.network.chat.Component.translatable("enchantingtablestyles.hint.parts", list)
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
     }
 
     /** The masonry a crafting item stands for (a deepslate block is deepslate; obsidian too), or null. */

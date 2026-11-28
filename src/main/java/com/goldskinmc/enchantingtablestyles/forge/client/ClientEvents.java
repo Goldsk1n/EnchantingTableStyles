@@ -67,13 +67,9 @@ public final class ClientEvents implements ClientPlatform {
         });
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientPaint.clear());
         // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.ItemTooltipEvent e) -> {
-            e.getToolTip().addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(e.getItemStack()));
-            Component hint = com.goldskinmc.enchantingtablestyles.common.DyeParts.hint(e.getItemStack());
-            if (hint != null) {
-                e.getToolTip().add(hint);
-            }
-        });
+        // Which parts are changed and to what (the item's icon cannot show the book); nothing on an unchanged table
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.ItemTooltipEvent e) ->
+                e.getToolTip().addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(e.getItemStack())));
         if (com.goldskinmc.enchantingtablestyles.common.Ids.DEV_TOOLS) {
             MinecraftForge.EVENT_BUS.addListener((RegisterClientCommandsEvent e) -> e.getDispatcher().register(Commands.literal("enchantingtablestyles_client")
                     .then(Commands.literal("approach").then(Commands.argument("which", StringArgumentType.word()).executes(c -> {

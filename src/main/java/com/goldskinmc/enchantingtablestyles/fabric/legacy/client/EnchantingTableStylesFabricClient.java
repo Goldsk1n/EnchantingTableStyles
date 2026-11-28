@@ -54,14 +54,9 @@ public final class EnchantingTableStylesFabricClient implements ClientModInitial
         ClientPlayNetworking.registerGlobalReceiver(PaintNetwork.PaintPayload.TYPE, (payload, context) -> ClientPaintSync.apply(payload.entries()));
         ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> ClientPaint.dropChunk(chunk.getPos().x, chunk.getPos().z));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientPaint.clear());
-        // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
-        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
-            lines.addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(stack));
-            net.minecraft.network.chat.Component hint = com.goldskinmc.enchantingtablestyles.common.DyeParts.hint(stack);
-            if (hint != null) {
-                lines.add(hint);
-            }
-        });
+        // Which parts are changed and to what (the item's icon cannot show the book); nothing on an unchanged table
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) ->
+                lines.addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(stack)));
     }
 
     /** Wraps every block state model and every item model; models baked for other uses pass through. */

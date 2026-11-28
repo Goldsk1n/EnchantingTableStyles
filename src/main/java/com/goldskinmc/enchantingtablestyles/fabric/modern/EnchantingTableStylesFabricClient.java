@@ -16,7 +16,6 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.network.chat.Component;
 
 /**
  * Fabric 26.x client: the atlas source type, every block model wrapped after baking (area overlays on painted blocks), paint
@@ -48,14 +47,8 @@ public final class EnchantingTableStylesFabricClient implements ClientModInitial
                 (payload, context) -> context.client().execute(() -> ClientPaintSync.apply(payload.entries())));
         ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> ClientPaint.dropChunk(chunk.getPos().x(), chunk.getPos().z()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientPaint.clear());
-        // How its look changes, on a block that has parts (the recipe book does not show the part recipe)
-        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
-            lines.addAll(DyeParts.styleLines(stack));
-            Component hint = DyeParts.hint(stack);
-            if (hint != null) {
-                lines.add(hint);
-            }
-        });
+        // Which parts are changed and to what (the item's icon cannot show the book); nothing on an unchanged table
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> lines.addAll(DyeParts.styleLines(stack)));
         Log.LOGGER.info("Enchanting Table Styles on Fabric 26.x: client ready");
     }
 
