@@ -59,13 +59,17 @@ public final class EnchantingTableStylesFabricClient implements ClientModInitial
                 lines.addAll(com.goldskinmc.enchantingtablestyles.common.DyeParts.styleLines(stack)));
     }
 
-    /** Wraps every block state model and every item model; models baked for other uses pass through. */
+    /** Wraps the models of blocks with parts and their items (DyeParts.wrapsModel); everything else passes through. */
     private static BakedModel wrap(BakedModel model, ModelResourceLocation id) {
         if (model == null || id == null || Boolean.getBoolean("enchantingtablestyles.noWrap") || model instanceof PaintedBlockModel
                 || model instanceof PaintedItemModel) {
             return model;
         }
-        if (ModelResourceLocation.INVENTORY_VARIANT.equals(id.variant())) {
+        boolean item = ModelResourceLocation.INVENTORY_VARIANT.equals(id.variant());
+        if (!com.goldskinmc.enchantingtablestyles.common.DyeParts.wrapsModel(id.id(), item)) {
+            return model;
+        }
+        if (item) {
             wrappedItems++;
             return new PaintedItemModel(model);
         }

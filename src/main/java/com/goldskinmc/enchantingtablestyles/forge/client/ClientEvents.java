@@ -86,7 +86,7 @@ public final class ClientEvents implements ClientPlatform {
     }
 
     /**
-     * Wraps every block state model and every item model. Last, so that other mods' wrappers sit inside ours. With
+     * Wraps the models of blocks with parts and their items (DyeParts.wrapsModel). Last, so that other mods' wrappers sit inside ours. With
      * ModernFix's dynamic resources this map holds only the models baked so far and the event comes again for later ones.
      */
     private static void wrapModels(ModelEvent.ModifyBakingResult event) {
@@ -104,7 +104,12 @@ public final class ClientEvents implements ClientPlatform {
                     || model instanceof PaintedItemModel) {
                 continue;
             }
-            if ("inventory".equals(location.getVariant())) {
+            boolean item = "inventory".equals(location.getVariant());
+            if (!com.goldskinmc.enchantingtablestyles.common.DyeParts.wrapsModel(
+                    new net.minecraft.resources.ResourceLocation(location.getNamespace(), location.getPath()), item)) {
+                continue;
+            }
+            if (item) {
                 entry.setValue(new PaintedItemModel(model));
                 items++;
             } else {

@@ -36,7 +36,7 @@ public final class EnchantingTableStylesFabricClient implements ClientModInitial
             Areas.forget();
             wrappedBlocks = 0;
             context.modifyBlockModelAfterBake().register((model, ctx) -> {
-                if (model instanceof PaintedBlockStateModel) {
+                if (model instanceof PaintedBlockStateModel || !DyeParts.wraps(ctx.state().getBlock())) {
                     return model;
                 }
                 wrappedBlocks++;

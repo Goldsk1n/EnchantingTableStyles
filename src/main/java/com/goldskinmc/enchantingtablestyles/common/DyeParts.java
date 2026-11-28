@@ -60,6 +60,50 @@ public final class DyeParts {
         return item.getNamespace().equals("minecraft") && !item.getPath().equals("air") ? item.getPath() : null;
     }
 
+    /** Whether a block has parts players can change (the enchanting table, or another mod's stand-in for it). */
+    public static boolean hasParts(Block block) {
+        String name = standsFor(block);
+        return name != null && (Dyeable.of(name) != null || MaterialParts.of(name) != null || MaterialParts.stonePartOf(name) != null);
+    }
+
+    /**
+     * Whether a block's models are wrapped: only blocks with parts (owner, Nov 28: wrapping all 24,000 block models cost
+     * every block the renderer's fast path for one table); every block with the developer's tools, which paint any face.
+     */
+    public static boolean wraps(Block block) {
+        return WRAP_ALL || hasParts(block) || namedAsPartsBlock(BuiltInRegistries.BLOCK.getKey(block));
+    }
+
+    /**
+     * Models are baked before some mods tie their stand-in blocks to the vanilla item (Easy Magic's table had no item yet
+     * on Fabric 26.3, so standsFor knew it only later): such a block also counts when its id ends in "minecraft/<vanilla
+     * name>", the way Easy Magic names its copies of vanilla blocks.
+     */
+    private static boolean namedAsPartsBlock(ResourceLocation id) {
+        String path = id.getPath();
+        if (!path.startsWith("minecraft/")) {
+            return false;
+        }
+        String name = path.substring("minecraft/".length());
+        return Dyeable.of(name) != null || MaterialParts.of(name) != null || MaterialParts.stonePartOf(name) != null;
+    }
+
+    /** The developer's tools paint any face; -Denchantingtablestyles.wrapAll=true wraps everything too, to compare. */
+    private static final boolean WRAP_ALL = Ids.DEV_TOOLS || Boolean.getBoolean("enchantingtablestyles.wrapAll");
+
+    //? if <26 {
+    /** The same for a model by its block state or item model's id (the loaders before 26.x key models so). */
+    public static boolean wrapsModel(ResourceLocation id, boolean item) {
+        if (WRAP_ALL) {
+            return true;
+        }
+        if (item) {
+            return BuiltInRegistries.ITEM.get(id) instanceof BlockItem blockItem && hasParts(blockItem.getBlock());
+        }
+        return hasParts(BuiltInRegistries.BLOCK.get(id)) || namedAsPartsBlock(id);
+    }
+    //?}
+
     @Nullable
     static Dyeable.Part partOf(Block block) {
         String name = standsFor(block);

@@ -48,11 +48,11 @@ public final class ModernClientEvents implements ClientPlatform {
         NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> e.getToolTip().addAll(DyeParts.styleLines(e.getItemStack())));
     }
 
-    /** Every block state's model wrapped (last, so other mods' wrappers sit inside ours). */
+    /** The models of blocks with parts wrapped (DyeParts.wraps; last, so other mods' wrappers sit inside ours). */
     private static void wrap(Map<BlockState, BlockStateModel> models) {
         int[] count = new int[1];
         models.replaceAll((state, model) -> {
-            if (model instanceof PaintedBlockStateModel) {
+            if (model instanceof PaintedBlockStateModel || !DyeParts.wraps(state.getBlock())) {
                 return model;
             }
             count[0]++;
