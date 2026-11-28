@@ -1,8 +1,8 @@
 {
   "item.enchantingtablestyles.paint_brush": "Brush",
   "item.enchantingtablestyles.scraper": "Scraper",
-  "enchantingtablestyles.info.clicks": "Right-click an enchanting table with a dye to dye its cloth, or its floating book to dye the book's cover. The dye is used up outside creative.",
-  "enchantingtablestyles.info.crafts": "Or craft the table with: a dye for the cloth; a book and a dye for the cover (a dyed book alone works too); a gem or ingot for the corners; crying obsidian, blackstone or deepslate for the base.",
+  "enchantingtablestyles.info.clicks": "Right-click an enchanting table with a dye to dye its cloth, or right-click its floating book to dye the book. The dye is used up outside creative.",
+  "enchantingtablestyles.info.crafts": "Or craft the table with: a dye for the cloth; a book and a dye for the book (a dyed book alone works too); an armor trim material for the corners (an iron, copper, gold or netherite ingot, a diamond, an emerald, lapis lazuli, nether quartz, redstone dust or an amethyst shard); crying obsidian, blackstone or deepslate for the base.",
   "enchantingtablestyles.info.back": "Red dye, a book and brown dye, a diamond and obsidian bring back the vanilla look. It stays the vanilla enchanting table and works as one.",
   "enchantingtablestyles.config.parts": "Parts players may change",
   "enchantingtablestyles.part.book": "Book: %s",
