@@ -132,3 +132,8 @@ tasks.withType<JavaCompile>().configureEach {
 
 // Developer additions (1.21.x only), kept outside this repository: -Ppaintworks_mod_dev_extras=<folder>
 providers.gradleProperty("paintworks_mod_dev_extras").orNull?.let { apply(from = "$it/dev-extras-mod-fabric.gradle") }
+
+// The MIT licence travels inside every jar
+tasks.withType<Jar>().configureEach {
+	from(rootProject.file("LICENSE")) { rename { "LICENSE_enchantingtablestyles" } }
+}

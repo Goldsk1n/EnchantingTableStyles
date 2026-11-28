@@ -140,3 +140,8 @@ tasks.named("createMinecraftArtifacts") {
 
 // Developer additions, kept outside this repository: -Ppaintworks_mod_dev_extras=<folder>
 providers.gradleProperty("paintworks_mod_dev_extras").orNull?.let { apply(from = "$it/dev-extras-mod-neoforge.gradle") }
+
+// The MIT licence travels inside every jar
+tasks.withType<Jar>().configureEach {
+	from(rootProject.file("LICENSE")) { rename { "LICENSE_enchantingtablestyles" } }
+}
