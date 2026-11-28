@@ -3,30 +3,12 @@ package com.goldskinmc.enchantingtablestyles.common;
 import com.goldskinmc.enchantingtablestyles.core.Variants;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.Nullable;
 
-/** Names and stacks of the crafted looks (core.Variants). */
+/** Stacks of the crafted looks (core.Variants). They keep the vanilla name; the tooltip's "Base" line tells them apart. */
 public final class VariantNames {
     private VariantNames() {
-    }
-
-    /** "Deepslate Enchanting Table" for a block item whose only paint is one area of masonry; null otherwise. */
-    @Nullable
-    public static Component of(ItemStack stack) {
-        if (!(stack.getItem() instanceof BlockItem block)) {
-            return null;
-        }
-        ItemPaint paint = ItemPaint.get(stack);
-        String stone = paint == null ? null : Variants.namedStone(paint.array());
-        if (stone == null) {
-            return null;
-        }
-        Component stoneName = Ids.block(stone).getName();
-        return Component.translatable("enchantingtablestyles.variant", stoneName, block.getBlock().getName());
     }
 
     /** Every crafted enchanting table, in the masonry list's order (for the creative tab). */

@@ -5,8 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "BlockItemMixin",
-    "LevelChunkMixin",
-    "ItemNameMixin"
+    "LevelChunkMixin"
   ],
   "client": [
     "EnchantTableRendererMixin"
