@@ -78,6 +78,14 @@ dependencies {
 		modRuntimeOnly("maven.modrinth:mezzconfig:kgMiIa84") { isTransitive = false } // JEI's own config library
 	}
 		if (providers.gradleProperty("dev_emi").getOrElse("false").toBoolean()) modRuntimeOnly("maven.modrinth:emi:on5GT1qh") { isTransitive = false }
+		// The One Probe 1.21.1-12.0.9-fabric and its Forge Config API Port, for looking at tables by hand (-Pdev_top=true); never shipped
+		if (providers.gradleProperty("dev_top").getOrElse("false").toBoolean()) {
+			modRuntimeOnly("maven.modrinth:the-one-probe:ru2O1uxq") { isTransitive = false }
+			modRuntimeOnly("maven.modrinth:forge-config-api-port:N5qzq0XV") { isTransitive = false }
+			// Night Config rides inside Forge Config API Port's jar, which dev runs do not unpack
+			runtimeOnly("com.electronwill.night-config:core:3.8.0")
+			runtimeOnly("com.electronwill.night-config:toml:3.8.0")
+		}
 	}
 
 	// The core's tests run on every node (each version's Java and libraries)
