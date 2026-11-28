@@ -88,6 +88,10 @@ dependencies {
 			runtimeOnly("maven.modrinth:jei:YzkPlZFG") { isTransitive = false }
 			runtimeOnly("maven.modrinth:mezzconfig:Y5gRtxs4") { isTransitive = false }
 		}
+		// The One Probe 26.3_neo-16.0.2, for looking at tables by hand (-Pdev_top=true); never shipped
+		if (providers.gradleProperty("dev_top").getOrElse("false").toBoolean()) {
+			runtimeOnly("maven.modrinth:the-one-probe:4Sv5m0eH") { isTransitive = false }
+		}
 	}
 	if (!modern) {
 		compileOnly("maven.modrinth:jei:zHNxmOqp") { isTransitive = false }
