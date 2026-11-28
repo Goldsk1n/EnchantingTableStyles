@@ -26,7 +26,15 @@ public abstract class LevelChunkMixin {
     //?}
         BlockState old = cir.getReturnValue();
         LevelChunk self = (LevelChunk) (Object) this;
-        if (old != null && old.getBlock() != state.getBlock() && !self.getLevel().isClientSide() && !sameBlock(old, state)) {
+        if (old == null || old.getBlock() == state.getBlock()) {
+            return;
+        }
+        if (self.getLevel().isClientSide()) {
+            // A placement the server refused puts the old block back: a guessed paint there goes (client only)
+            if (com.goldskinmc.enchantingtablestyles.common.client.ClientPaintSync.predicted(pos.asLong()) && !sameBlock(old, state)) {
+                com.goldskinmc.enchantingtablestyles.common.client.ClientPaintSync.forget(pos.asLong());
+            }
+        } else if (!sameBlock(old, state)) {
             PaintServer.blockChanged(self, pos, old.getBlock());
         }
     }
