@@ -34,7 +34,7 @@ public final class StylesConfig {
         if (common == null) {
             common = read("enchantingtablestyles-common.properties", "Enchanting Table Styles: which parts of the enchanting table players"
                     + " may change. A part switched off keeps the look it has and takes no dye, material or stone, by click or by crafting."
-                    + " cloth: a dye; cover: a book and a dye, or a dye on the book; corners: a gem or ingot; base: crying obsidian,"
+                    + " cloth: a dye; cover: a book and a dye, or a dye on the book; corners: an armor trim material; base: crying obsidian,"
                     + " blackstone or deepslate", "cloth", "cover", "corners", "base");
         }
         String key = switch (area) {

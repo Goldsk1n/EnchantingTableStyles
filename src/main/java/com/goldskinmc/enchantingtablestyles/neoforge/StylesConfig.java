@@ -22,7 +22,7 @@ public final class StylesConfig {
     public static final ModConfigSpec.BooleanValue CLOTH = COMMON.comment("The cloth: a dye.").define("cloth", true);
     public static final ModConfigSpec.BooleanValue COVER = COMMON.comment("The book's cover: a book and a dye, or a dye on the book.")
             .define("cover", true);
-    public static final ModConfigSpec.BooleanValue CORNERS = COMMON.comment("The corners: a gem or ingot.").define("corners", true);
+    public static final ModConfigSpec.BooleanValue CORNERS = COMMON.comment("The corners: an armor trim material.").define("corners", true);
     public static final ModConfigSpec.BooleanValue BASE = COMMON.comment("The base: crying obsidian, blackstone or deepslate.")
             .define("base", true);
     static {
