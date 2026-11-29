@@ -11,6 +11,7 @@
 		"issues": "https://github.com/Goldsk1n/EnchantingTableStyles/issues"
 	},
 	"license": "${mod_license}",
+	"icon": "logo.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["${main_entry}"],

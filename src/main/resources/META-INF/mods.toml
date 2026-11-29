@@ -9,6 +9,7 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "GoldskinMC"
 displayURL = "https://github.com/Goldsk1n/EnchantingTableStyles"
+logoFile = "logo.png"
 description = '''
 Style the vanilla enchanting table in survival: its cloth and book cover in any dye, its corners in another
 material, its base in another stone. It stays the vanilla table.
