@@ -10,9 +10,10 @@ fun prop(name: String) = property(name).toString()
 val modern = sc.current.parsed >= "26"
 // 26.x renamed ResourceLocation to Identifier (the source is written for 1.21.1)
 sc.replacements.string(modern) { replace("ResourceLocation", "Identifier") }
-version = "${prop("mod.version")}+${sc.current.version}-fabric"
+// Jars as the GoldskinMC mods name theirs: enchantingtablestyles-fabric-<minecraft>-<version>.jar, a plain version inside
+version = prop("mod.version")
 group = prop("mod.group")
-base.archivesName = prop("mod.id")
+base.archivesName = "${prop("mod.id")}-fabric-${sc.current.version}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(prop("java").toInt())
 
 repositories {

@@ -8,9 +8,10 @@ plugins {
 
 fun prop(name: String) = property(name).toString()
 
-version = "${prop("mod.version")}+${sc.current.version}-forge"
+// Jars as the GoldskinMC mods name theirs: enchantingtablestyles-forge-<minecraft>-<version>.jar, a plain version inside
+version = prop("mod.version")
 group = prop("mod.group")
-base.archivesName = prop("mod.id")
+base.archivesName = "${prop("mod.id")}-forge-${sc.current.version}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(prop("java").toInt())
 
 repositories {

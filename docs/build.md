@@ -65,7 +65,7 @@ toolchains.
 ./gradlew "Set active project to 1.20.1-forge"   # rewrite src/ for another node (Stonecutter), then back
 ```
 
-Jars: `versions/<node>/build/libs/enchantingtablestyles-<version>+<node>.jar`. First builds download each node's
+Jars: `versions/<node>/build/libs/enchantingtablestyles-<loader>-<minecraft>-<version>.jar`. First builds download each node's
 Minecraft and mappings (several minutes each).
 
 Dev runs only, never shipped: `-Pdev_jei=true` and `-Pdev_emi=true` load a recipe viewer, `-Pdev_top=true` The One
