@@ -60,7 +60,9 @@ neoForge {
 		register("client") {
 			client()
 			jvmArgument("-Xmx4G")
-			programArguments.addAll("--width", "1280", "--height", "720")
+			// -Pwindow=1920x1080 for bigger screenshots; 1280x720 otherwise
+			val (w, h) = providers.gradleProperty("window").getOrElse("1280x720").split("x")
+			programArguments.addAll("--width", w, "--height", h)
 		}
 		register("server") {
 			server()
