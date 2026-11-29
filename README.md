@@ -3,7 +3,7 @@
 Style the vanilla enchanting table in survival: its cloth and book cover in any dye, its corners in another material,
 its base in another stone. It stays the vanilla table.
 
-**Download:** CurseForge and Modrinth. Changes: [CHANGELOG.md](CHANGELOG.md).
+**Download:** [CurseForge](https://www.curseforge.com/minecraft/mc-mods/enchanting-table-styles). Changes: [CHANGELOG.md](CHANGELOG.md).
 **Community and support:** [Discord](https://discord.gg/HAtMB7UQss). Bugs: [GitHub Issues](https://github.com/Goldsk1n/EnchantingTableStyles/issues).
 
 ## What changes
