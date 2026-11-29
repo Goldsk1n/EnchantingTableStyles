@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-11-29)
 
 First release, for Minecraft 1.20.1 (Forge), 1.21.1 (NeoForge and Fabric) and 26.3 (NeoForge and Fabric).
 
