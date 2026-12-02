@@ -23,7 +23,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 /** The enchanting table's book: vanilla's draw, then the painted cover over it (BookPaint). */
 @Mixin(EnchantTableRenderer.class)
 abstract class EnchantTableRendererMixin {
-    //? if >=26 {
+    //? if >=26.3 {
     /*// 26.x submits the book as a model with its render state; the paint is submitted after it, with the same pose and state
     @Redirect(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/EnchantTableRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIILnet/minecraft/client/resources/model/sprite/SpriteId;Lnet/minecraft/client/resources/model/sprite/SpriteGetter;I)V"))
@@ -31,6 +31,18 @@ abstract class EnchantTableRendererMixin {
             SpriteId sprite, SpriteGetter sprites, int outline, EnchantTableRenderState table, PoseStack pose2, SubmitNodeCollector collector2,
             CameraRenderState camera) {
         collector.submitModel(model, state, pose, light, overlay, tint, sprite, sprites, outline);
+        if ((Object) model instanceof BookModel book && state instanceof BookModel.State bookState) {
+            BookPaint.overlay(table.blockPos, book, bookState, pose, collector, light, overlay);
+        }
+    }
+    *///?} else if >=26 {
+    /*// 26.2: the same call, with a crumbling overlay at its end
+    @Redirect(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/EnchantTableRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;IIILnet/minecraft/client/resources/model/sprite/SpriteId;Lnet/minecraft/client/resources/model/sprite/SpriteGetter;ILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"))
+    private void ets$paintBook(SubmitNodeCollector collector, Model<Object> model, Object state, PoseStack pose, int light, int overlay, int tint,
+            SpriteId sprite, SpriteGetter sprites, int outline, net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay crumbling,
+            EnchantTableRenderState table, PoseStack pose2, SubmitNodeCollector collector2, CameraRenderState camera) {
+        collector.submitModel(model, state, pose, light, overlay, tint, sprite, sprites, outline, crumbling);
         if ((Object) model instanceof BookModel book && state instanceof BookModel.State bookState) {
             BookPaint.overlay(table.blockPos, book, bookState, pose, collector, light, overlay);
         }

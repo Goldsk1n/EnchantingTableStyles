@@ -107,10 +107,17 @@ public final class Areas {
             uv[i] = net.minecraft.client.model.geom.builders.UVPair.pack(target.getU0() + u * (target.getU1() - target.getU0()),
                     target.getV0() + v * (target.getV1() - target.getV0()));
         }
-        BakedQuad.MaterialInfo overlay = new BakedQuad.MaterialInfo(target, net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,
+    *///?}
+    //? if >=26.3 {
+        /*BakedQuad.MaterialInfo overlay = new BakedQuad.MaterialInfo(target, net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,
                 net.minecraft.client.renderer.Sheets.cutoutBlockItemSheet(), net.minecraft.client.renderer.Sheets.cutoutBlockItemGlintSheet(),
                 net.minecraft.client.renderer.Sheets.cutoutBlockItemGlintSpecialSheet(), -1, info.shadeDirectionOverride(), info.lightEmission());
-        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), uv[0], uv[1], uv[2], uv[3],
+        *///?} else if >=26 {
+        /*BakedQuad.MaterialInfo overlay = new BakedQuad.MaterialInfo(target, net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT,
+                net.minecraft.client.renderer.Sheets.cutoutBlockItemSheet(), -1, info.shade(), info.lightEmission());
+        *///?}
+    //? if >=26 {
+        /*        return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(), uv[0], uv[1], uv[2], uv[3],
                 quad.direction(), overlay);
     }
     *///?}

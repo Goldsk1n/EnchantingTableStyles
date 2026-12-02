@@ -54,6 +54,7 @@ Works with Sodium or Embeddium, Iris or Oculus, ModernFix, Easy Magic (its table
 | `1.21.1-fabric` | 1.21.1 | Fabric Loader 0.15.11+, Fabric API 0.102.0+ | 21 |
 | `26.3-neoforge` | 26.3.x | NeoForge 26.3.0.76 or newer | 25 |
 | `26.3-fabric` | 26.3.x | Fabric Loader 0.19.3+, Fabric API 0.161.0+ | 25 |
+| `26.2-fabric` | 26.2 | Fabric Loader 0.19.3+, Fabric API 0.152.1+ | 25 |
 
 Needed on both the server and the clients.
 

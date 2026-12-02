@@ -27,6 +27,7 @@ stonecutter {
 		node("1.21.1", "neoforge", "fabric")
 		node("1.20.1", "forge")
 		node("26.3", "fabric", "neoforge")
+		node("26.2", "fabric")
 
 		// The node the shared src/ tree is written for (the main version)
 		vcsVersion = "1.21.1-neoforge"

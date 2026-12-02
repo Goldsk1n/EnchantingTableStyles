@@ -12,6 +12,7 @@ One source tree, built for several Minecraft versions and loaders with [Stonecut
 | `1.21.1-fabric` | 1.21.1 | Fabric Loader 0.15.11 | 0.102.0+1.21.1 | 21 |
 | `26.3-neoforge` | 26.3.x | NeoForge 26.3.0.76 (the first non-beta) | | 25 |
 | `26.3-fabric` | 26.3.x | Fabric Loader 0.19.3 | 0.161.0+26.3 (older ones crash on the released 26.3) | 25 |
+| `26.2-fabric` | 26.2 | Fabric Loader 0.19.3 | 0.152.1+26.2 (the first for the released 26.2) | 25 |
 
 Fabric nodes compile against their Fabric API floor (`deps.fabric_api_floor`) and run dev on the newest;
 `-Pfabric_floor=true` runs dev on the floors. NeoForge and Forge compile and run on one version (`deps.neoforge`,
@@ -38,6 +39,8 @@ Fabric nodes compile against their Fabric API floor (`deps.fabric_api_floor`) an
     to `PaintServer`, the model wrappers, the atlas source types, the configs, the dye clicks and the tooltip.
   - 26.x quads carry no vertex colour, so there the paint is overlay quads (`Areas.overlay`), items get theirs through
     `common/mixin26/ItemModelMixin`, and `ResourceLocation` becomes `Identifier` (a replacement in the Fabric build).
+    26.2 differs from 26.3 in a few client calls (`//? if >=26.3 {` ... `//?} else if >=26 {`): an item layer takes its
+    quads as a list, quad materials have no glint sheets, and model submits end with a crumbling overlay.
 - `src/main/resources/`: assets (the areas' masks under `regions/`), `META-INF/neoforge.mods.toml`, `META-INF/mods.toml`
   (Forge), `fabric.mod.json`, `pack.mcmeta` (Forge), the mixin configs; each build script keeps only its own.
 - `src/test/java/`: the core's tests, run on every node.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Minecraft 26.2 on Fabric.
 - New logo in the mods list: transparent, with a light rim, so it reads on dark backgrounds too.
 
 ## 1.0.0 (2026-11-29)
