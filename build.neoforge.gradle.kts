@@ -124,8 +124,12 @@ tasks.processResources {
 	inputs.properties(props)
 	filesMatching("META-INF/neoforge.mods.toml") {
 		expand(props)
-		// 26.x: the shared 26.x mixins too
-		if (modern) filter { line -> if (line.startsWith("config = ")) "$line\n\n[[mixins]]\nconfig = \"enchantingtablestyles.mixins26.json\"" else line }
+		// 26.x: the shared 26.x mixins too, and the logo as a square icon (NeoForge 26.x warns on logoFile at every launch)
+		if (modern) filter { line -> when {
+			line.startsWith("config = ") -> "$line\n\n[[mixins]]\nconfig = \"enchantingtablestyles.mixins26.json\""
+			line.startsWith("logoFile = ") -> line.replace("logoFile", "iconFile")
+			else -> line
+		} }
 	}
 	// 26.x builds no light stain (a developer's tool): its atlas source type is not registered there
 	if (modern) filesMatching("assets/minecraft/atlases/blocks.json") { filter { line -> line.replace(",{\"type\":\"enchantingtablestyles:lifted\"}", "") } }
