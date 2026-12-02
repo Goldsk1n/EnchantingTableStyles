@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-02)
 
 - Minecraft 26.2 on Fabric.
 - New logo in the mods list: transparent, with a light rim, so it reads on dark backgrounds too.
+- NeoForge 26.3 no longer opens on a "Mods loaded with 1 warning" screen about the mod's logo.
 
 ## 1.0.0 (2026-11-29)
 
